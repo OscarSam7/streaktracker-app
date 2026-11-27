@@ -189,34 +189,6 @@
       </div>
     </div>
 
-    <!-- Search & Quick Filters Bar (Rastreadores y Alertas por Liga) -->
-    <div class="filter-bar sports-tracker-filter-bar">
-      <div class="tracker-filter-bar-header">
-        <div style="display: flex; align-items: center; gap: 0.45rem;">
-          <span style="font-size: 1rem; color: #38bdf8;">📊</span>
-          <strong id="tracker-filter-title" style="font-size: 0.88rem; color: #fff; text-transform: uppercase; letter-spacing: 0.03em;">Filtros de Rastreadores por Liga</strong>
-        </div>
-        <span id="tracker-filter-official-badge" style="font-size: 0.68rem; font-weight: 800; color: #38bdf8; background: rgba(56, 189, 248, 0.12); padding: 0.15rem 0.55rem; border-radius: 9999px; border: 1px solid rgba(56, 189, 248, 0.25); text-align: center; display: inline-flex; align-items: center; justify-content: center;">+51 Ligas Oficiales</span>
-      </div>
-
-      <div class="search-box">
-        <input type="text" id="search-input" placeholder="🔍 Buscar liga o país..." />
-        <button id="clear-search-btn" class="clear-search-btn" style="display: none;" title="Limpiar búsqueda">✕</button>
-        <button id="search-action-btn" class="btn-search-action" title="Buscar y desplazar a la liga">🔍 Buscar</button>
-      </div>
-
-      <div class="filter-pills-scroll-wrapper">
-        <div class="filter-pills" id="filter-pills">
-          <button class="filter-pill active" data-filter="all">🔘 Todas Ligas (<span id="tracker-fcount-all">0</span>)</button>
-          <button class="filter-pill pill-alert-high" data-filter="high_alerts">🟢🔵 Alerta Todas (<span id="tracker-fcount-high_alerts">0</span>)</button>
-          <button class="filter-pill pill-alert-today" data-filter="high_today">🟢🔵 Alertas Hoy (<span id="tracker-fcount-high_today">0</span>)</button>
-          <button class="filter-pill pill-today" data-filter="today">🔥 Partidos Hoy (<span id="tracker-fcount-today">0</span>)</button>
-          <button class="filter-pill pill-live" data-filter="live">🔴 En Vivo (<span id="tracker-fcount-live">0</span>)</button>
-          <button class="filter-pill pill-operating" data-filter="operating">⚡ Operando (<span id="tracker-fcount-operating">0</span>)</button>
-        </div>
-      </div>
-    </div>
-
     <main>
       <!-- Modal Telegram Signals Distribution Engine -->
       <dialog id="telegram-modal" class="custom-dialog" style="width: 90vw; max-width: 620px; padding: 1.5rem; border-radius: 1rem; border: 1px solid rgba(56, 189, 248, 0.3); color: var(--text-main); background: #0e1621; box-shadow: 0 0 45px rgba(36, 158, 235, 0.3); overflow-y: auto;">
@@ -2759,6 +2731,34 @@
           </div>
         </div>
       </section>
+
+      <!-- Search & Quick Filters Bar (Rastreadores y Alertas por Liga) -->
+      <div class="filter-bar sports-tracker-filter-bar">
+        <div class="tracker-filter-bar-header">
+          <div style="display: flex; align-items: center; gap: 0.45rem;">
+            <span style="font-size: 1rem; color: #38bdf8;">📊</span>
+            <strong id="tracker-filter-title" style="font-size: 0.88rem; color: #fff; text-transform: uppercase; letter-spacing: 0.03em;">Filtros de Rastreadores por Liga</strong>
+          </div>
+          <span id="tracker-filter-official-badge" style="font-size: 0.68rem; font-weight: 800; color: #38bdf8; background: rgba(56, 189, 248, 0.12); padding: 0.15rem 0.55rem; border-radius: 9999px; border: 1px solid rgba(56, 189, 248, 0.25); text-align: center; display: inline-flex; align-items: center; justify-content: center;">+51 Ligas Oficiales</span>
+        </div>
+
+        <div class="search-box">
+          <input type="text" id="search-input" placeholder="🔍 Buscar liga o país..." />
+          <button id="clear-search-btn" class="clear-search-btn" style="display: none;" title="Limpiar búsqueda">✕</button>
+          <button id="search-action-btn" class="btn-search-action" title="Buscar y desplazar a la liga">🔍 Buscar</button>
+        </div>
+
+        <div class="filter-pills-scroll-wrapper">
+          <div class="filter-pills" id="filter-pills">
+            <button class="filter-pill active" data-filter="all">🔘 Todas Ligas (<span id="tracker-fcount-all">0</span>)</button>
+            <button class="filter-pill pill-alert-high" data-filter="high_alerts">🟢🔵 Alerta Todas (<span id="tracker-fcount-high_alerts">0</span>)</button>
+            <button class="filter-pill pill-alert-today" data-filter="high_today">🟢🔵 Alertas Hoy (<span id="tracker-fcount-high_today">0</span>)</button>
+            <button class="filter-pill pill-today" data-filter="today">🔥 Partidos Hoy (<span id="tracker-fcount-today">0</span>)</button>
+            <button class="filter-pill pill-live" data-filter="live">🔴 En Vivo (<span id="tracker-fcount-live">0</span>)</button>
+            <button class="filter-pill pill-operating" data-filter="operating">⚡ Operando (<span id="tracker-fcount-operating">0</span>)</button>
+          </div>
+        </div>
+      </div>
 
       <!-- Dynamic Grid for Matches (Rastreadores) -->
       <div style="margin-bottom: 0.75rem; margin-top: 0.5rem; display: flex; justify-content: space-between; align-items: center;">

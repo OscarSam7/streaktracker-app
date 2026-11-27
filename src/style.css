@@ -2946,6 +2946,7 @@ button[id^="close-"]:hover,
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
+  margin-bottom: 1.25rem !important;
 }
 
 .tracker-filter-bar-header {
