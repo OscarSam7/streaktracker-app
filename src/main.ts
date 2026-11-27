@@ -254,6 +254,7 @@ async function run() {
   setupVipSelectPicker();
   setupVipCalendarPicker();
   setupToolsInfiniteCarousel();
+  setupOpportunitiesVerticalCarousel();
 
   // Multi-Device Persistence: Realizar migración segura y sincronizar estado con el servidor
   DataRepository.performSafeMigration(state.userProfile.id).catch(() => {});
@@ -1759,6 +1760,10 @@ function renderOpportunitiesCenter(liveMatches: any[] = state.liveMatches) {
   });
 
   oppGrid.innerHTML = '';
+  const oppViewport = document.getElementById('opportunities-carousel-viewport');
+  if (oppViewport) {
+    oppViewport.scrollTop = 0;
+  }
 
   if (filtered.length === 0) {
     oppGrid.innerHTML = `
@@ -8605,6 +8610,154 @@ function setupToolsInfiniteCarousel() {
       }
     }
   });
+}
+
+// ---------------------------------------------------------
+// OPPORTUNITIES CENTER VERTICAL CAROUSEL (UPWARD TICKER)
+// ---------------------------------------------------------
+
+let oppCarouselAnimFrame: number | null = null;
+let oppCarouselPaused = false;
+let oppCarouselUserInteracting = false;
+let oppCarouselResumeTimer: number | null = null;
+let oppViewMode: 'carousel' | 'grid' = 'carousel';
+
+function setupOpportunitiesVerticalCarousel() {
+  const viewport = document.getElementById('opportunities-carousel-viewport') as HTMLElement;
+  const track = document.getElementById('opportunities-grid') as HTMLElement;
+  const btnPause = document.getElementById('btn-opp-carousel-pause') as HTMLButtonElement;
+  const btnUp = document.getElementById('btn-opp-carousel-up') as HTMLButtonElement;
+  const btnDown = document.getElementById('btn-opp-carousel-down') as HTMLButtonElement;
+  const btnViewCarousel = document.getElementById('btn-opp-view-carousel') as HTMLButtonElement;
+  const btnViewGrid = document.getElementById('btn-opp-view-grid') as HTMLButtonElement;
+  const pauseIcon = document.getElementById('opp-pause-icon') as HTMLElement;
+  const controlsGroup = document.getElementById('opps-carousel-controls') as HTMLElement;
+  const speedBadge = document.querySelector('.opp-carousel-speed-badge') as HTMLElement;
+
+  if (!viewport || !track) return;
+
+  // Restaurar modo de vista guardado
+  const savedMode = localStorage.getItem('enrachas_opp_view_mode') as 'carousel' | 'grid' | null;
+  if (savedMode && (savedMode === 'carousel' || savedMode === 'grid')) {
+    oppViewMode = savedMode;
+  }
+
+  const setViewMode = (mode: 'carousel' | 'grid') => {
+    oppViewMode = mode;
+    try {
+      localStorage.setItem('enrachas_opp_view_mode', mode);
+    } catch {}
+
+    if (mode === 'carousel') {
+      viewport.classList.add('is-carousel-mode');
+      viewport.classList.remove('is-grid-mode');
+      btnViewCarousel?.classList.add('active');
+      btnViewGrid?.classList.remove('active');
+      if (controlsGroup) controlsGroup.style.display = 'flex';
+      oppCarouselPaused = false;
+      if (pauseIcon) pauseIcon.textContent = '⏸️';
+      if (speedBadge) {
+        speedBadge.innerHTML = '<span class="opp-pulse-live-dot"></span> Auto-Scroll Activo';
+      }
+    } else {
+      viewport.classList.remove('is-carousel-mode');
+      viewport.classList.add('is-grid-mode');
+      btnViewCarousel?.classList.remove('active');
+      btnViewGrid?.classList.add('active');
+      if (controlsGroup) controlsGroup.style.display = 'none';
+    }
+  };
+
+  setViewMode(oppViewMode);
+
+  btnViewCarousel?.addEventListener('click', () => setViewMode('carousel'));
+  btnViewGrid?.addEventListener('click', () => setViewMode('grid'));
+
+  btnPause?.addEventListener('click', () => {
+    oppCarouselPaused = !oppCarouselPaused;
+    if (pauseIcon) {
+      pauseIcon.textContent = oppCarouselPaused ? '▶️' : '⏸️';
+    }
+    if (speedBadge) {
+      speedBadge.innerHTML = oppCarouselPaused
+        ? '<span style="color:#eab308; font-weight:800;">⏸️ Pausado</span>'
+        : '<span class="opp-pulse-live-dot"></span> Auto-Scroll Activo';
+    }
+  });
+
+  const pauseTemporarily = (ms = 3500) => {
+    oppCarouselUserInteracting = true;
+    if (oppCarouselResumeTimer) window.clearTimeout(oppCarouselResumeTimer);
+    oppCarouselResumeTimer = window.setTimeout(() => {
+      oppCarouselUserInteracting = false;
+    }, ms);
+  };
+
+  btnUp?.addEventListener('click', (e) => {
+    e.preventDefault();
+    pauseTemporarily(4000);
+    viewport.scrollBy({ top: -200, behavior: 'smooth' });
+  });
+
+  btnDown?.addEventListener('click', (e) => {
+    e.preventDefault();
+    pauseTemporarily(4000);
+    viewport.scrollBy({ top: 200, behavior: 'smooth' });
+  });
+
+  // Pausar al pasar el mouse por encima para leer con total comodidad
+  viewport.addEventListener('mouseenter', () => {
+    oppCarouselUserInteracting = true;
+  });
+
+  viewport.addEventListener('mouseleave', () => {
+    oppCarouselUserInteracting = false;
+  });
+
+  // Pausar durante interacción táctil / swipe en móviles
+  viewport.addEventListener('touchstart', () => {
+    oppCarouselUserInteracting = true;
+  }, { passive: true });
+
+  viewport.addEventListener('touchend', () => {
+    pauseTemporarily(3500);
+  }, { passive: true });
+
+  viewport.addEventListener('wheel', () => {
+    pauseTemporarily(3000);
+  }, { passive: true });
+
+  let lastTimestamp = 0;
+  const speedPixelsPerSecond = 26; // Velocidad de subida constante, legible y suave
+
+  function tick(timestamp: number) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const delta = Math.min((timestamp - lastTimestamp) / 1000, 0.1);
+    lastTimestamp = timestamp;
+
+    if (oppViewMode === 'carousel' && !oppCarouselPaused && !oppCarouselUserInteracting) {
+      const maxScroll = viewport.scrollHeight - viewport.clientHeight;
+      if (maxScroll > 15) {
+        viewport.scrollTop += speedPixelsPerSecond * delta;
+
+        // Al llegar abajo del todo, pausar 2.8s para lectura y volver al inicio suavemente
+        if (viewport.scrollTop >= maxScroll - 2) {
+          oppCarouselUserInteracting = true;
+          window.setTimeout(() => {
+            viewport.scrollTo({ top: 0, behavior: 'smooth' });
+            window.setTimeout(() => {
+              oppCarouselUserInteracting = false;
+            }, 900);
+          }, 2800);
+        }
+      }
+    }
+
+    oppCarouselAnimFrame = requestAnimationFrame(tick);
+  }
+
+  if (oppCarouselAnimFrame) cancelAnimationFrame(oppCarouselAnimFrame);
+  oppCarouselAnimFrame = requestAnimationFrame(tick);
 }
 
 

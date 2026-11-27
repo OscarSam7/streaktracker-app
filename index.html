@@ -2724,9 +2724,39 @@
           </div>
         </div>
 
-        <!-- Opportunities Cards Grid -->
-        <div id="opportunities-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 0.85rem;">
-          <!-- Injected via JS -->
+        <!-- Opportunities Vertical Carousel Toolbar & Controls -->
+        <div class="opps-carousel-toolbar">
+          <div class="opps-view-mode-toggle">
+            <button type="button" id="btn-opp-view-carousel" class="opp-toolbar-btn active" title="Modo Carrusel Vertical Automático">
+              <span class="toolbar-icon">📜</span> Carrusel Vertical
+            </button>
+            <button type="button" id="btn-opp-view-grid" class="opp-toolbar-btn" title="Modo Cuadrícula Completa">
+              <span class="toolbar-icon">⊞</span> Grilla
+            </button>
+          </div>
+
+          <div class="opps-carousel-controls" id="opps-carousel-controls">
+            <span class="opp-carousel-speed-badge">
+              <span class="opp-pulse-live-dot"></span>
+              Auto-Scroll Activo
+            </span>
+            <button type="button" id="btn-opp-carousel-pause" class="opp-ctrl-btn" title="Pausar / Reanudar Movimiento">
+              <span id="opp-pause-icon">⏸️</span>
+            </button>
+            <button type="button" id="btn-opp-carousel-up" class="opp-ctrl-btn" title="Subir (Anterior)">
+              ▲
+            </button>
+            <button type="button" id="btn-opp-carousel-down" class="opp-ctrl-btn" title="Bajar (Siguiente)">
+              ▼
+            </button>
+          </div>
+        </div>
+
+        <!-- Opportunities Cards Viewport Container (Vertical Upward Carousel) -->
+        <div id="opportunities-carousel-viewport" class="opps-carousel-viewport is-carousel-mode">
+          <div id="opportunities-grid" class="opps-grid-track">
+            <!-- Injected via JS -->
+          </div>
         </div>
       </section>
 

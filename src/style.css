@@ -3306,6 +3306,193 @@ button[id^="close-"]:hover,
   box-shadow: 0 0 14px rgba(6, 182, 212, 0.5) !important;
 }
 
+/* ==========================================================================
+   CENTRO DE OPORTUNIDADES - CARRUSEL VERTICAL AUTOMÁTICO (UPWARD TICKER)
+   ========================================================================== */
+
+.opps-carousel-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+  padding: 0.4rem 0.75rem;
+  background: rgba(6, 11, 24, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 9999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.opps-view-mode-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.opp-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #94a3b8;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.opp-toolbar-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.opp-toolbar-btn.active {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.25) 0%, rgba(139, 92, 246, 0.2) 100%);
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+}
+
+.opps-carousel-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.opp-carousel-speed-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  padding: 0.18rem 0.55rem;
+  border-radius: 9999px;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+.opp-pulse-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+  display: inline-block;
+  animation: vipLivePulse 1.6s infinite ease-in-out;
+}
+
+.opp-ctrl-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid rgba(56, 189, 248, 0.4);
+  color: #38bdf8;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  line-height: 1;
+  padding: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  user-select: none;
+}
+
+.opp-ctrl-btn:hover {
+  background: rgba(56, 189, 248, 0.25);
+  border-color: #38bdf8;
+  color: #fff;
+  transform: scale(1.08);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.5);
+}
+
+.opp-ctrl-btn:active {
+  transform: scale(0.92);
+}
+
+/* Viewport for Vertical Carousel */
+.opps-carousel-viewport {
+  position: relative;
+  width: 100%;
+  transition: max-height 0.3s ease;
+}
+
+.opps-carousel-viewport.is-carousel-mode {
+  max-height: 520px;
+  overflow-y: scroll;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  mask-image: linear-gradient(to bottom, transparent 0%, black 28px, black calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 28px, black calc(100% - 28px), transparent 100%);
+  touch-action: pan-y;
+  cursor: grab;
+  padding: 0.6rem 0.25rem;
+}
+
+.opps-carousel-viewport.is-carousel-mode::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.opps-carousel-viewport.is-carousel-mode.is-dragging {
+  cursor: grabbing;
+}
+
+.opps-carousel-viewport.is-grid-mode {
+  max-height: none;
+  overflow: visible;
+  mask-image: none;
+  -webkit-mask-image: none;
+  padding: 0;
+}
+
+/* Track inside viewport */
+.opps-grid-track {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  gap: 0.85rem;
+  width: 100%;
+}
+
+.opps-carousel-viewport.is-carousel-mode .opps-grid-track {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+@media (min-width: 992px) {
+  .opps-carousel-viewport.is-carousel-mode .opps-grid-track {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.85rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .opps-carousel-viewport.is-carousel-mode {
+    max-height: 440px;
+  }
+  .opps-carousel-toolbar {
+    padding: 0.35rem 0.5rem;
+  }
+  .opp-toolbar-btn {
+    font-size: 0.68rem;
+    padding: 0.2rem 0.5rem;
+  }
+}
+
 /* Individual Push Notification Button Styles */
 .btn-push-alert {
   font-size: 0.68rem !important;
