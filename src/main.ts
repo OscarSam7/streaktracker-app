@@ -7869,9 +7869,21 @@ function setupVipSelectPicker() {
   const upgradeSelect = (selectEl: HTMLSelectElement) => {
     if (selectEl.dataset.vipUpgraded === 'true') return;
 
-    // Ocultar select nativo para que Android no dispare su modal del sistema
+    // Ocultar y neutralizar select nativo para que Android/iOS no disparen su modal blanco del sistema
     selectEl.style.display = 'none';
+    selectEl.style.position = 'absolute';
+    selectEl.style.opacity = '0';
+    selectEl.style.pointerEvents = 'none';
+    selectEl.style.width = '0';
+    selectEl.style.height = '0';
+    selectEl.setAttribute('tabindex', '-1');
+    selectEl.setAttribute('aria-hidden', 'true');
     selectEl.dataset.vipUpgraded = 'true';
+
+    // Neutralizar eventos que activen el menú nativo en Android/iOS
+    selectEl.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); });
+    selectEl.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+    selectEl.addEventListener('focus', (e) => { e.preventDefault(); selectEl.blur(); });
 
     // Comprobar si ya existe un botón trigger predefinido en HTML
     let trigger = selectEl.parentElement?.querySelector<HTMLElement>(`[data-select-target="${selectEl.id}"]`);
@@ -7883,7 +7895,9 @@ function setupVipSelectPicker() {
       trigger.setAttribute('role', 'combobox');
       trigger.setAttribute('tabindex', '0');
       trigger.setAttribute('aria-haspopup', 'dialog');
-      trigger.dataset.selectTarget = selectEl.id;
+      if (selectEl.id) {
+        trigger.dataset.selectTarget = selectEl.id;
+      }
 
       const selectedOpt = selectEl.selectedOptions[0] || selectEl.options[selectEl.selectedIndex] || selectEl.options[0];
       const initialText = selectedOpt ? selectedOpt.text.trim() : 'Seleccionar';
@@ -7909,6 +7923,18 @@ function setupVipSelectPicker() {
       }
     });
 
+    // Interceptar clicks en cualquier <label> asociado para abrir el custom picker en lugar del menú de Android
+    if (selectEl.id) {
+      const labels = document.querySelectorAll(`label[for="${selectEl.id}"]`);
+      labels.forEach(lbl => {
+        lbl.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openPickerForSelect(selectEl, trigger!);
+        });
+      });
+    }
+
     // Sincronizar etiqueta inicial
     updateTriggerLabel(trigger, selectEl);
 
@@ -7917,6 +7943,21 @@ function setupVipSelectPicker() {
       if (trigger) updateTriggerLabel(trigger, selectEl);
     });
 
+    // Interceptar descriptor del valor para sincronizar cambios programáticos
+    const originalDescriptor = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    if (originalDescriptor && originalDescriptor.set && originalDescriptor.get) {
+      Object.defineProperty(selectEl, 'value', {
+        get() {
+          return originalDescriptor.get!.call(this);
+        },
+        set(val: string) {
+          originalDescriptor.set!.call(this, val);
+          if (trigger) updateTriggerLabel(trigger, selectEl);
+        },
+        configurable: true
+      });
+    }
+
     // Observar cambios dinámicos en las opciones del select (ej. categorías dependientes)
     const observer = new MutationObserver(() => {
       if (trigger) updateTriggerLabel(trigger, selectEl);
@@ -7924,28 +7965,24 @@ function setupVipSelectPicker() {
     observer.observe(selectEl, { childList: true });
   };
 
-  // Modernizar todos los selects de los módulos solicitados
-  const selectQuery = `
-    #lang-select,
-    #plan-select,
-    #calc-profile-select,
-    #calc-mart-max-steps,
-    #cfg-currency-select,
-    #op-form-category,
-    #op-form-type,
-    #op-form-status,
-    #mov-form-type,
-    #mov-form-category,
-    #bt-filter-league,
-    #backtest-market-select,
-    #bt-filter-season,
-    #bt-filter-odds,
-    #bt-filter-tier,
-    #backtest-stake-select,
-    #adm-cfg-tier
-  `;
+  // Modernizar de forma universal TODOS los selects de la plataforma
+  document.querySelectorAll<HTMLSelectElement>('select').forEach(upgradeSelect);
 
-  document.querySelectorAll<HTMLSelectElement>(selectQuery).forEach(upgradeSelect);
+  // Observador de mutaciones para cualquier select añadido dinámicamente en modales o tablas
+  const selectBodyObserver = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      for (const node of mutation.addedNodes) {
+        if (node instanceof HTMLElement) {
+          if (node.tagName === 'SELECT') {
+            upgradeSelect(node as HTMLSelectElement);
+          } else {
+            node.querySelectorAll<HTMLSelectElement>('select').forEach(upgradeSelect);
+          }
+        }
+      }
+    }
+  });
+  selectBodyObserver.observe(document.body, { childList: true, subtree: true });
 }
 
 // ---------------------------------------------------------
@@ -8277,12 +8314,26 @@ function setupVipCalendarPicker() {
 
     inputEl.dataset.vipDateUpgraded = 'true';
     inputEl.style.display = 'none';
+    inputEl.style.position = 'absolute';
+    inputEl.style.opacity = '0';
+    inputEl.style.pointerEvents = 'none';
+    inputEl.style.width = '0';
+    inputEl.style.height = '0';
+    inputEl.setAttribute('tabindex', '-1');
+    inputEl.setAttribute('aria-hidden', 'true');
+
+    // Neutralizar eventos para que Android/iOS jamás abran el calendario del sistema
+    inputEl.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); });
+    inputEl.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+    inputEl.addEventListener('focus', (e) => { e.preventDefault(); inputEl.blur(); });
 
     // Create trigger button
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.className = 'vip-holo-date-trigger';
-    trigger.dataset.dateTarget = inputEl.id;
+    if (inputEl.id) {
+      trigger.dataset.dateTarget = inputEl.id;
+    }
 
     trigger.innerHTML = `
       <span class="vip-date-trigger-label">
@@ -8299,6 +8350,18 @@ function setupVipCalendarPicker() {
       e.stopPropagation();
       openCalendarForInput(inputEl, trigger);
     });
+
+    // Interceptar clicks en cualquier <label> asociado para abrir el calendario holográfico
+    if (inputEl.id) {
+      const labels = document.querySelectorAll(`label[for="${inputEl.id}"]`);
+      labels.forEach(lbl => {
+        lbl.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openCalendarForInput(inputEl, trigger);
+        });
+      });
+    }
 
     // Intercept property setter so programmatic inputEl.value = '...' updates trigger
     const originalDescriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
@@ -8324,19 +8387,24 @@ function setupVipCalendarPicker() {
     });
   };
 
-  const dateInputsQuery = `
-    #dr-date-start,
-    #dr-date-end,
-    #bankroll-filter-from,
-    #bankroll-filter-to,
-    #excel-export-from,
-    #excel-export-to,
-    #op-form-date,
-    #mov-form-date
-  `;
-
-  document.querySelectorAll<HTMLInputElement>(dateInputsQuery).forEach(upgradeDateInput);
+  // Modernizar todos los date inputs de la plataforma
   document.querySelectorAll<HTMLInputElement>('input[type="date"]').forEach(upgradeDateInput);
+
+  // Observador de mutaciones para cualquier input date añadido dinámicamente
+  const dateBodyObserver = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      for (const node of mutation.addedNodes) {
+        if (node instanceof HTMLElement) {
+          if (node instanceof HTMLInputElement && node.type === 'date') {
+            upgradeDateInput(node);
+          } else {
+            node.querySelectorAll<HTMLInputElement>('input[type="date"]').forEach(upgradeDateInput);
+          }
+        }
+      }
+    }
+  });
+  dateBodyObserver.observe(document.body, { childList: true, subtree: true });
 }
 
 // ---------------------------------------------------------
