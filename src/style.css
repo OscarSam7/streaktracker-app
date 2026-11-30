@@ -2700,6 +2700,7 @@ button[id^="close-"]:hover,
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
+  touch-action: manipulation;
   white-space: nowrap;
   text-decoration: none;
   background: linear-gradient(135deg, rgba(8, 14, 28, 0.9) 0%, rgba(13, 20, 38, 0.85) 100%);

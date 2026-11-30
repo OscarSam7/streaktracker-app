@@ -8455,9 +8455,22 @@ function setupToolsInfiniteCarousel() {
     syncAdminClones();
   }
 
-  // 3. Medir el ancho de un set completo
+  // 3. Medir el ancho de un set completo y centrar en el set 1 para permitir arrastre en ambas direcciones
   let singleSetWidth = 0;
+  let initialPositionSet = false;
   const updateMetrics = () => {
+    const firstClone = track.querySelector<HTMLElement>('.carousel-clone-chip');
+    if (firstClone && originalChips[0]) {
+      const measured = firstClone.offsetLeft - originalChips[0].offsetLeft;
+      if (measured > 50) {
+        singleSetWidth = measured;
+        if (!initialPositionSet && singleSetWidth > 0) {
+          viewport.scrollLeft = singleSetWidth;
+          initialPositionSet = true;
+        }
+        return;
+      }
+    }
     let widthSum = 0;
     let visibleCount = 0;
     originalChips.forEach(chip => {
@@ -8468,6 +8481,10 @@ function setupToolsInfiniteCarousel() {
     });
     const computedGap = parseFloat(window.getComputedStyle(track).gap) || 9;
     singleSetWidth = widthSum + (computedGap * visibleCount);
+    if (!initialPositionSet && singleSetWidth > 0) {
+      viewport.scrollLeft = singleSetWidth;
+      initialPositionSet = true;
+    }
   };
 
   setTimeout(updateMetrics, 100);
@@ -8476,9 +8493,15 @@ function setupToolsInfiniteCarousel() {
   // 4. Motor de desplazamiento continuo suave (Ticker a 60 FPS)
   const SPEED = 0.55; // Pixeles por frame (~33 px/segundo)
   let isPaused = false;
+  let isPointerDown = false;
   let isDragging = false;
   let hasDragged = false;
   let resumeTimer: number | null = null;
+  let startX = 0;
+  let startY = 0;
+  let startScrollLeft = 0;
+  let activePointerId: number | null = null;
+  const DRAG_THRESHOLD = 12; // Pixeles mínimos para diferenciar un tap de un arrastre intencional
 
   const scheduleResume = (delay = 2000) => {
     if (resumeTimer) window.clearTimeout(resumeTimer);
@@ -8490,7 +8513,7 @@ function setupToolsInfiniteCarousel() {
   const tick = () => {
     if (!isPaused && !isDragging && singleSetWidth > 0) {
       viewport.scrollLeft += SPEED;
-      if (viewport.scrollLeft >= singleSetWidth) {
+      if (viewport.scrollLeft >= singleSetWidth * 2) {
         viewport.scrollLeft -= singleSetWidth;
       }
     }
@@ -8499,68 +8522,121 @@ function setupToolsInfiniteCarousel() {
 
   requestAnimationFrame(tick);
 
-  // 5. Pausar suavemente al interactuar
+  // 5. Pausar suavemente al interactuar con el puntero
   viewport.addEventListener('mouseenter', () => {
     isPaused = true;
   });
 
   viewport.addEventListener('mouseleave', () => {
-    if (!isDragging) {
+    if (!isDragging && !isPointerDown) {
       isPaused = false;
     }
   });
 
   // 6. Soporte de Arrastre / Swipe Unificado (Pointer Events para mouse y touch)
-  let startX = 0;
-  let startScrollLeft = 0;
-
   const onPointerDown = (e: PointerEvent) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    isDragging = true;
-    isPaused = true;
+    isPointerDown = true;
+    isDragging = false;
     hasDragged = false;
+    isPaused = true;
     startX = e.clientX;
+    startY = e.clientY;
     startScrollLeft = viewport.scrollLeft;
-    viewport.classList.add('is-dragging');
-    try {
-      viewport.setPointerCapture(e.pointerId);
-    } catch {}
+    activePointerId = e.pointerId;
+    // CRÍTICO: NO invocar setPointerCapture aquí. Dejar el puntero libre para permitir que el navegador despache el evento de clic a los botones
   };
 
   const onPointerMove = (e: PointerEvent) => {
-    if (!isDragging) return;
+    if (!isPointerDown) return;
     const deltaX = e.clientX - startX;
-    if (Math.abs(deltaX) > 6) {
-      hasDragged = true;
-    }
-    viewport.scrollLeft = startScrollLeft - deltaX;
+    const deltaY = e.clientY - startY;
 
-    // Loop wrapping durante arrastre manual
-    if (singleSetWidth > 0) {
-      if (viewport.scrollLeft >= singleSetWidth * 2) {
-        viewport.scrollLeft -= singleSetWidth;
-        startScrollLeft -= singleSetWidth;
-      } else if (viewport.scrollLeft <= 0) {
-        viewport.scrollLeft += singleSetWidth;
-        startScrollLeft += singleSetWidth;
+    // Solo activar arrastre si supera el umbral euclidiano de movimiento
+    if (!isDragging) {
+      if (Math.hypot(deltaX, deltaY) > DRAG_THRESHOLD) {
+        isDragging = true;
+        hasDragged = true;
+        viewport.classList.add('is-dragging');
+        if (activePointerId !== null) {
+          try {
+            viewport.setPointerCapture(activePointerId);
+          } catch {}
+        }
+      }
+    }
+
+    if (isDragging) {
+      viewport.scrollLeft = startScrollLeft - deltaX;
+
+      // Loop wrapping durante arrastre manual
+      if (singleSetWidth > 0) {
+        if (viewport.scrollLeft >= singleSetWidth * 2) {
+          viewport.scrollLeft -= singleSetWidth;
+          startScrollLeft -= singleSetWidth;
+        } else if (viewport.scrollLeft <= 0) {
+          viewport.scrollLeft += singleSetWidth;
+          startScrollLeft += singleSetWidth;
+        }
       }
     }
   };
 
-  const onPointerUp = (e: PointerEvent) => {
-    if (!isDragging) return;
+  const onPointerUp = () => {
+    if (!isPointerDown) return;
+    isPointerDown = false;
+    const wasDragging = isDragging;
     isDragging = false;
     viewport.classList.remove('is-dragging');
-    try {
-      viewport.releasePointerCapture(e.pointerId);
-    } catch {}
-    scheduleResume(2200);
+
+    if (activePointerId !== null) {
+      try {
+        viewport.releasePointerCapture(activePointerId);
+      } catch {}
+      activePointerId = null;
+    }
+
+    if (wasDragging) {
+      // Si fue arrastre real, retener hasDragged = true durante 120ms para suprimir el click posterior
+      setTimeout(() => {
+        hasDragged = false;
+      }, 120);
+    } else {
+      hasDragged = false;
+    }
+
+    scheduleResume(2500);
+  };
+
+  const onPointerCancel = () => {
+    isPointerDown = false;
+    isDragging = false;
+    viewport.classList.remove('is-dragging');
+    if (activePointerId !== null) {
+      try {
+        viewport.releasePointerCapture(activePointerId);
+      } catch {}
+      activePointerId = null;
+    }
+    hasDragged = false;
+    scheduleResume(2000);
   };
 
   viewport.addEventListener('pointerdown', onPointerDown);
   viewport.addEventListener('pointermove', onPointerMove);
   viewport.addEventListener('pointerup', onPointerUp);
-  viewport.addEventListener('pointercancel', onPointerUp);
+  viewport.addEventListener('pointercancel', onPointerCancel);
+
+  // Mantener scroll continuo al usar rueda de mouse o scroll nativo
+  viewport.addEventListener('scroll', () => {
+    if (singleSetWidth > 0 && !isDragging) {
+      if (viewport.scrollLeft >= singleSetWidth * 2) {
+        viewport.scrollLeft -= singleSetWidth;
+      } else if (viewport.scrollLeft <= 0) {
+        viewport.scrollLeft += singleSetWidth;
+      }
+    }
+  }, { passive: true });
 
   // 7. Flechas de navegación rápida holográficas
   const scrollStep = 240;
@@ -8585,8 +8661,11 @@ function setupToolsInfiniteCarousel() {
     });
   }
 
-  // 8. Delegación de clics: Activar el botón original al pulsar un clon
-  track.addEventListener('click', (e) => {
+  // 8. Delegación de clics instantánea:
+  // - En chips originales: se permite la ejecución nativa de su listener
+  // - En clones: se invoca el elemento original correspondiente de inmediato
+  // - Si hubo arrastre real: se cancela para evitar aperturas accidentales
+  const handleChipClick = (e: MouseEvent) => {
     if (hasDragged) {
       e.preventDefault();
       e.stopPropagation();
@@ -8603,13 +8682,20 @@ function setupToolsInfiniteCarousel() {
       const originalEl = document.getElementById(targetId);
       if (originalEl) {
         if (originalEl.tagName === 'A' && (originalEl as HTMLAnchorElement).href) {
-          window.location.href = (originalEl as HTMLAnchorElement).href;
+          const anchor = originalEl as HTMLAnchorElement;
+          if (anchor.target === '_blank') {
+            window.open(anchor.href, '_blank');
+          } else {
+            window.location.href = anchor.href;
+          }
         } else {
           originalEl.click();
         }
       }
     }
-  });
+  };
+
+  viewport.addEventListener('click', handleChipClick, true);
 }
 
 // ---------------------------------------------------------
