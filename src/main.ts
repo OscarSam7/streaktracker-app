@@ -1759,11 +1759,17 @@ function renderOpportunitiesCenter(liveMatches: any[] = state.liveMatches) {
     return true;
   });
 
-  oppGrid.innerHTML = '';
   const oppViewport = document.getElementById('opportunities-carousel-viewport');
-  if (oppViewport) {
-    oppViewport.scrollTop = 0;
+  const filterChanged = state.oppFilter !== lastRenderedOppFilter;
+  lastRenderedOppFilter = state.oppFilter;
+  const savedScrollTop = (!filterChanged && oppViewport) ? oppViewport.scrollTop : 0;
+
+  if (filterChanged) {
+    oppBannerIndex = 0;
+    oppBannerElapsedMs = 0;
   }
+
+  oppGrid.innerHTML = '';
 
   if (filtered.length === 0) {
     oppGrid.innerHTML = `
@@ -2329,6 +2335,17 @@ function renderOpportunitiesCenter(liveMatches: any[] = state.liveMatches) {
     const unlockBtn = banner.querySelector('#btn-unlock-opps-banner');
     if (unlockBtn) unlockBtn.addEventListener('click', () => pricingModal.showModal());
     oppGrid.appendChild(banner);
+  }
+
+  // Preservar posición del carrusel vertical durante los refrescos en vivo de 15s
+  // para que recorra hasta el último banner y recién ahí vuelva al inicio
+  if (oppViewport) {
+    if (filterChanged) {
+      oppViewport.scrollTop = 0;
+    } else if (oppViewMode === 'carousel' && savedScrollTop > 0) {
+      const maxScroll = Math.max(0, oppViewport.scrollHeight - oppViewport.clientHeight);
+      oppViewport.scrollTop = Math.min(savedScrollTop, maxScroll);
+    }
   }
 }
 
@@ -8702,6 +8719,7 @@ let oppCarouselResumeTimer: number | null = null;
 let oppViewMode: 'banner' | 'carousel' | 'grid' = 'carousel';
 let oppBannerIndex = 0;
 let oppBannerElapsedMs = 0;
+let lastRenderedOppFilter: string = 'all';
 const OPP_BANNER_INTERVAL_MS = 5000;
 
 function setupOpportunitiesVerticalCarousel() {
