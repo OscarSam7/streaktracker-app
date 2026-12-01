@@ -5455,10 +5455,10 @@ input[type="date"][data-vip-date-upgraded="true"] {
   --text-main: #0f172a;
   --text-muted: #475569;
   --text-dim: #64748b;
-  --text-accent: #0284c7;
+  --text-accent: #0369a1;
   --cyan-primary: #0284c7;
   --cyan-glow: 0 4px 14px rgba(2, 132, 199, 0.25);
-  --border-glass: rgba(15, 23, 42, 0.12);
+  --border-glass: rgba(15, 23, 42, 0.14);
   --border-glass-bright: rgba(2, 132, 199, 0.42);
   --border-specular: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --glow: 0 8px 22px rgba(15, 23, 42, 0.08);
@@ -5474,6 +5474,7 @@ input[type="date"][data-vip-date-upgraded="true"] {
     linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
 }
 
+/* Superficies principales claras */
 [data-theme="light"] .sports-top-bar,
 [data-theme="light"] .sports-bottom-nav,
 [data-theme="light"] .filter-bar,
@@ -5482,13 +5483,18 @@ input[type="date"][data-vip-date-upgraded="true"] {
 [data-theme="light"] .vip-card,
 [data-theme="light"] dialog,
 [data-theme="light"] .opps-carousel-toolbar,
-[data-theme="light"] .sports-tools-strip {
+[data-theme="light"] .sports-tools-strip,
+[data-theme="light"] .vip-menu-shell,
+[data-theme="light"] .vip-select-sheet,
+[data-theme="light"] footer,
+[data-theme="light"] .legal-footer-banner {
   background: #ffffff !important;
   color: #0f172a !important;
-  border-color: rgba(15, 23, 42, 0.13) !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.07) !important;
 }
 
+/* Sub-cajas y controles claros */
 [data-theme="light"] .streak-item,
 [data-theme="light"] .opp-card,
 [data-theme="light"] .sports-user-badge,
@@ -5498,12 +5504,161 @@ input[type="date"][data-vip-date-upgraded="true"] {
 [data-theme="light"] .opp-toolbar-btn,
 [data-theme="light"] .vip-lang-btn,
 [data-theme="light"] .vip-sector-pill,
+[data-theme="light"] .tool-chip-btn,
+[data-theme="light"] .sports-tool-chip,
+[data-theme="light"] .date-strip-btn,
+[data-theme="light"] .btn,
 [data-theme="light"] .search-input,
 [data-theme="light"] input[type="text"],
-[data-theme="light"] input[type="search"] {
+[data-theme="light"] input[type="search"],
+[data-theme="light"] input[type="number"],
+[data-theme="light"] select,
+[data-theme="light"] textarea {
   background: #f8fafc !important;
   color: #0f172a !important;
   border-color: rgba(15, 23, 42, 0.16) !important;
+}
+
+/* Convertir cajas oscuras inline (rgba(0,0,0,...), rgba(15,23,42,...), rgba(30,41,59,...)) a fondo claro */
+[data-theme="light"] [style*="background: rgba(0,0,0"],
+[data-theme="light"] [style*="background: rgba(0, 0, 0"],
+[data-theme="light"] [style*="background: rgba(15,23,42"],
+[data-theme="light"] [style*="background: rgba(15, 23, 42"],
+[data-theme="light"] [style*="background: rgba(30,41,59"],
+[data-theme="light"] [style*="background: rgba(30, 41, 59"],
+[data-theme="light"] [style*="background: rgba(2,6,23"],
+[data-theme="light"] [style*="background: rgba(2, 6, 23"],
+[data-theme="light"] [style*="background: #0f172a"],
+[data-theme="light"] [style*="background: #1e293b"],
+[data-theme="light"] [style*="background-color: #0f172a"],
+[data-theme="light"] [style*="background-color: #1e293b"] {
+  background: #f1f5f9 !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+/* Sincronización global de textos claros -> textos oscuros legibles */
+[data-theme="light"] h1,
+[data-theme="light"] h2,
+[data-theme="light"] h3,
+[data-theme="light"] h4,
+[data-theme="light"] p,
+[data-theme="light"] label,
+[data-theme="light"] strong,
+[data-theme="light"] td,
+[data-theme="light"] th,
+[data-theme="light"] li,
+[data-theme="light"] .brand-title-text,
+[data-theme="light"] #header-user-name,
+[data-theme="light"] #tracker-filter-title,
+[data-theme="light"] .section-title,
+[data-theme="light"] .vip-card-title,
+[data-theme="light"] .vip-menu-title,
+[data-theme="light"] .match-teams,
+[data-theme="light"] .team-info span {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] [style*="color: #fff"],
+[data-theme="light"] [style*="color:#fff"],
+[data-theme="light"] [style*="color: #ffffff"],
+[data-theme="light"] [style*="color:#ffffff"],
+[data-theme="light"] [style*="color: white"],
+[data-theme="light"] [style*="color: #f8fafc"],
+[data-theme="light"] [style*="color:#f8fafc"],
+[data-theme="light"] [style*="color: #f1f5f9"],
+[data-theme="light"] [style*="color:#f1f5f9"],
+[data-theme="light"] [style*="color: #e2e8f0"],
+[data-theme="light"] [style*="color:#e2e8f0"],
+[data-theme="light"] [style*="color: #cbd5e1"],
+[data-theme="light"] [style*="color:#cbd5e1"],
+[data-theme="light"] [style*="color: #e0f2fe"] {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] [style*="color: #94a3b8"],
+[data-theme="light"] [style*="color:#94a3b8"],
+[data-theme="light"] [style*="color: #a3b8cc"],
+[data-theme="light"] .vip-card-desc,
+[data-theme="light"] .vip-menu-sub,
+[data-theme="light"] .sports-bottom-nav-item,
+[data-theme="light"] .indicators-header-label,
+[data-theme="light"] .match-header {
+  color: #475569 !important;
+}
+
+/* Acentos neón claros -> tonos oscuros de alto contraste sobre blanco */
+[data-theme="light"] [style*="color: #38bdf8"],
+[data-theme="light"] [style*="color:#38bdf8"],
+[data-theme="light"] [style*="color: #7dd3fc"],
+[data-theme="light"] [style*="color: #60a5fa"],
+[data-theme="light"] a {
+  color: #0369a1 !important;
+}
+
+[data-theme="light"] [style*="color: #4ade80"],
+[data-theme="light"] [style*="color:#4ade80"],
+[data-theme="light"] [style*="color: #34d399"],
+[data-theme="light"] [style*="color: #22c55e"],
+[data-theme="light"] [style*="color: #10b981"] {
+  color: #15803d !important;
+}
+
+[data-theme="light"] [style*="color: #facc15"],
+[data-theme="light"] [style*="color:#facc15"],
+[data-theme="light"] [style*="color: #fde047"],
+[data-theme="light"] [style*="color: #fbbf24"] {
+  color: #b45309 !important;
+}
+
+[data-theme="light"] [style*="color: #f87171"],
+[data-theme="light"] [style*="color:#f87171"],
+[data-theme="light"] [style*="color: #fb7185"] {
+  color: #b91c1c !important;
+}
+
+[data-theme="light"] [style*="color: #c084fc"],
+[data-theme="light"] [style*="color: #a78bfa"] {
+  color: #6d28d9 !important;
+}
+
+[data-theme="light"] .streak-value {
+  background: rgba(15, 23, 42, 0.08);
+  color: #0f172a !important;
+}
+
+/* Preservar texto blanco en botones/badges con fondo de color sólido o degradado fuerte */
+[data-theme="light"] .filter-pill.active,
+[data-theme="light"] .filter-pill.active *,
+[data-theme="light"] .opp-toolbar-btn.active,
+[data-theme="light"] .opp-toolbar-btn.active *,
+[data-theme="light"] .vip-lang-btn.active,
+[data-theme="light"] .vip-lang-btn.active *,
+[data-theme="light"] .vip-sector-pill.active,
+[data-theme="light"] .vip-sector-pill.active *,
+[data-theme="light"] .counter-orange,
+[data-theme="light"] .counter-orange *,
+[data-theme="light"] .counter-blue,
+[data-theme="light"] .counter-blue *,
+[data-theme="light"] .counter-green,
+[data-theme="light"] .counter-green *,
+[data-theme="light"] .streak-green .streak-value,
+[data-theme="light"] .streak-blue .streak-value,
+[data-theme="light"] .streak-orange .streak-value,
+[data-theme="light"] .streak-danger .streak-value,
+[data-theme="light"] .btn-premium,
+[data-theme="light"] .btn-premium *,
+[data-theme="light"] .sports-btn-vip-menu,
+[data-theme="light"] .sports-btn-vip-menu *,
+[data-theme="light"] .sports-btn-download,
+[data-theme="light"] .sports-btn-download *,
+[data-theme="light"] .vip-btn-action,
+[data-theme="light"] .vip-btn-action *,
+[data-theme="light"] button[style*="linear-gradient"],
+[data-theme="light"] button[style*="linear-gradient"] *,
+[data-theme="light"] button[style*="background: #0284c7"],
+[data-theme="light"] button[style*="background: #10b981"],
+[data-theme="light"] button[style*="background: #059669"] {
+  color: #ffffff !important;
 }
 
 [data-theme="light"] .filter-pill.active,
@@ -5511,50 +5666,25 @@ input[type="date"][data-vip-date-upgraded="true"] {
 [data-theme="light"] .vip-lang-btn.active,
 [data-theme="light"] .vip-sector-pill.active {
   background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%) !important;
-  color: #ffffff !important;
   border-color: #0284c7 !important;
 }
 
-[data-theme="light"] .brand-title-text,
-[data-theme="light"] #header-user-name,
-[data-theme="light"] #tracker-filter-title,
-[data-theme="light"] .section-title,
-[data-theme="light"] .vip-card-title,
-[data-theme="light"] .glass-card h3,
-[data-theme="light"] .glass-card strong,
-[data-theme="light"] .opp-card h3,
-[data-theme="light"] .opp-card strong {
+[data-theme="light"] .counter-yellow,
+[data-theme="light"] .counter-yellow *,
+[data-theme="light"] .streak-yellow .streak-value {
   color: #0f172a !important;
 }
 
-[data-theme="light"] .vip-card-desc,
-[data-theme="light"] .sports-bottom-nav-item,
-[data-theme="light"] .indicators-header-label {
-  color: #475569 !important;
-}
-
-[data-theme="light"] .streak-value {
-  background: rgba(15, 23, 42, 0.08);
-  color: #0f172a;
-}
-
-[data-theme="light"] .streak-green .streak-value,
-[data-theme="light"] .streak-blue .streak-value,
-[data-theme="light"] .streak-orange .streak-value,
-[data-theme="light"] .streak-danger .streak-value {
-  color: #ffffff !important;
-}
-
 [data-theme="light"] .opp-ctrl-btn {
-  background: #f1f5f9;
-  color: #0284c7;
-  border-color: rgba(2, 132, 199, 0.35);
+  background: #f1f5f9 !important;
+  color: #0284c7 !important;
+  border-color: rgba(2, 132, 199, 0.35) !important;
 }
 
 [data-theme="light"] .opp-carousel-speed-badge {
-  color: #047857;
-  background: rgba(16, 185, 129, 0.14);
-  border-color: rgba(16, 185, 129, 0.35);
+  color: #047857 !important;
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
 }
 
 
