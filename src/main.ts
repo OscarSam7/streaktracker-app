@@ -212,6 +212,36 @@ function t(): Translations {
 }
 
 async function run() {
+  // Verificación obligatoria de sesión autenticada contra el servidor (sin modo demo)
+  try {
+    const authRes = await fetch('/api/auth/me', { credentials: 'same-origin' });
+    if (authRes.status === 401) {
+      try { localStorage.removeItem('streaktracker_user_profile_v2'); } catch {}
+      window.location.replace('/landing.html?auth=login');
+      return;
+    }
+    if (authRes.ok) {
+      const authData = await authRes.json();
+      if (authData?.authenticated && authData.user) {
+        state.userProfile = authData.user;
+        const serverPlan = (authData.user.subscription?.status === 'TRIAL'
+          ? 'TRIAL'
+          : authData.user.subscription?.plan) || 'FREE';
+        state.currentPlan = serverPlan as SubscriptionPlan;
+        state.activeLeagues = getEffectiveActiveLeagues(state.currentPlan);
+        try {
+          localStorage.setItem('streaktracker_user_profile_v2', JSON.stringify(authData.user));
+        } catch {}
+      }
+    }
+  } catch {
+    // Si el backend no responde en modo desarrollo puro, exige perfil autenticado local
+    if (!localStorage.getItem('streaktracker_user_profile_v2')) {
+      window.location.replace('/landing.html?auth=login');
+      return;
+    }
+  }
+
   // Setup Guide Modal
   const guideBtn = document.getElementById('guide-btn');
   const guideModal = document.getElementById('guide-modal') as HTMLDialogElement;
@@ -4799,15 +4829,26 @@ function updateUserHeaderUI() {
     else lblPlan.textContent = `👑 Plan ${state.currentPlan}`;
   }
 
-  // Visibilidad del botón de Panel Admin: Estrictamente visible SÓLO cuando isAdmin sea true
+  // Visibilidad del botón de Panel Admin y selector manual de plan: SÓLO para ADMIN
   const adminBtn = document.getElementById('admin-panel-btn');
   if (adminBtn) {
     adminBtn.style.display = isAdmin ? 'inline-flex' : 'none';
   }
 
+  const planSelectorBox = document.getElementById('header-plan-selector-box');
+  if (planSelectorBox) {
+    planSelectorBox.style.display = isAdmin ? 'block' : 'none';
+  }
+
   if (logoutBtn) {
-    logoutBtn.onclick = () => {
-      window.location.href = '/landing.html';
+    logoutBtn.onclick = async () => {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+      } catch {}
+      try {
+        localStorage.removeItem('streaktracker_user_profile_v2');
+      } catch {}
+      window.location.href = '/landing.html?auth=login';
     };
   }
 }

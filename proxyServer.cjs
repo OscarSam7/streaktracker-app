@@ -79,7 +79,7 @@ function getClientIp(req) {
 }
 
 // Persistent Storage Directory
-const DATA_DIR = path.join(__dirname, '../data');
+const DATA_DIR = path.join(__dirname, 'data');
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
 function readDbFile(filename, defaultVal) {
@@ -168,31 +168,83 @@ function parseCookies(cookieHeader) {
   return list;
 }
 
-// Seed default users in users.json
-const initialUsers = readDbFile('users.json', {});
-if (!initialUsers['usr_default_01']) {
-  initialUsers['usr_default_01'] = {
-    id: 'usr_default_01',
-    email: 'trader@streaktracker.io',
-    name: 'Usuario EnRachas',
-    role: 'VIP',
-    subscription: {
-      plan: 'VIP',
-      status: 'ACTIVE',
-      startedAt: new Date().toISOString(),
-      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-      autoRenew: true,
-      accessLevel: 'VIP',
-      paymentGatewayReady: true
-    }
-  };
+// Password Hashing (Native Node crypto.scrypt + timingSafeEqual)
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `scrypt:${salt}:${derived}`;
 }
+
+function verifyPassword(password, storedHash) {
+  if (!storedHash || typeof storedHash !== 'string' || !storedHash.startsWith('scrypt:')) return false;
+  const parts = storedHash.split(':');
+  if (parts.length !== 3) return false;
+  const [, salt, keyHex] = parts;
+  const derived = crypto.scryptSync(String(password), salt, 64);
+  const keyBuf = Buffer.from(keyHex, 'hex');
+  if (derived.length !== keyBuf.length) return false;
+  return crypto.timingSafeEqual(derived, keyBuf);
+}
+
+function sanitizeUserForClient(user) {
+  if (!user) return null;
+  const { passwordHash, ...safeUser } = user;
+  return safeUser;
+}
+
+// Password Reset Tokens: email -> { codeHash, expiresAt, attempts }
+const passwordResetTokens = new Map();
+
+function sendPasswordResetEmail(toEmail, code) {
+  const resendKey = process.env.RESEND_API_KEY;
+  if (!resendKey) return Promise.resolve(false);
+
+  const fromEmail = process.env.RESEND_FROM || 'EnRachas <onboarding@resend.dev>';
+  const bodyStr = JSON.stringify({
+    from: fromEmail,
+    to: [toEmail],
+    subject: 'Código de recuperación de contraseña — EnRachas',
+    html: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:20px;background:#0b1320;color:#f8fafc;border-radius:12px;">
+      <h2 style="color:#38bdf8;margin-top:0;">Recuperación de Contraseña</h2>
+      <p>Recibimos una solicitud para restablecer tu contraseña en <strong>EnRachas</strong>.</p>
+      <div style="font-size:28px;font-weight:900;letter-spacing:6px;text-align:center;padding:16px;background:#0f172a;border:1px solid #38bdf8;border-radius:8px;color:#fff;margin:18px 0;">${code}</div>
+      <p style="font-size:13px;color:#94a3b8;">Este código vence en 15 minutos. Si no solicitaste este cambio, puedes ignorar este correo.</p>
+    </div>`
+  });
+
+  return new Promise((resolve) => {
+    const req = https.request({
+      hostname: 'api.resend.com',
+      port: 443,
+      path: '/emails',
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(bodyStr)
+      },
+      timeout: 8000
+    }, (res) => {
+      res.on('data', () => {});
+      res.on('end', () => resolve(res.statusCode >= 200 && res.statusCode < 300));
+    });
+    req.on('error', () => resolve(false));
+    req.on('timeout', () => { req.destroy(); resolve(false); });
+    req.write(bodyStr);
+    req.end();
+  });
+}
+
+// Seed default admin account (with password hash) if not present
+const initialUsers = readDbFile('users.json', {});
 if (!initialUsers['admin_root']) {
+  const adminPassword = process.env.ADMIN_INITIAL_PASSWORD || 'EnRachasAdmin2026!';
   initialUsers['admin_root'] = {
     id: 'admin_root',
-    email: 'admin@streaktracker.io',
+    email: 'admin@enrachas.com',
     name: 'Administrador Global',
     role: 'ADMIN',
+    passwordHash: hashPassword(adminPassword),
     subscription: {
       plan: 'VIP',
       status: 'ACTIVE',
@@ -203,8 +255,8 @@ if (!initialUsers['admin_root']) {
       paymentGatewayReady: true
     }
   };
+  writeDbFile('users.json', initialUsers);
 }
-writeDbFile('users.json', initialUsers);
 
 function forwardToApiSports(pathStr, retries = 2) {
   checkAndResetDailyLimit();
@@ -344,53 +396,255 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // 2. Auth Endpoints: Login & Logout (Protected with Rate Limiting)
+  // 2. Auth Endpoints: Register, Login, Me, Forgot/Reset Password & Logout
+  if (pathname === '/api/auth/me' && req.method === 'GET') {
+    if (!authSession) {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ authenticated: false }));
+      return;
+    }
+    const usersDb = readDbFile('users.json', {});
+    const user = usersDb[authSession.userId];
+    if (!user) {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ authenticated: false }));
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ authenticated: true, user: sanitizeUserForClient(user) }));
+    return;
+  }
+
+  if (pathname === '/api/auth/register' && req.method === 'POST') {
+    const rl = checkRateLimit(`register_${clientIp}`, RATE_LIMIT_LOGIN_MAX);
+    if (!rl.allowed) {
+      logSecurityEvent('RATE_LIMIT_EXCEEDED', { endpoint: '/api/auth/register', limit: RATE_LIMIT_LOGIN_MAX }, clientIp);
+      res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': Math.ceil(rl.resetInMs / 1000) });
+      res.end(JSON.stringify({ error: 'Demasiados intentos. Inténtalo nuevamente en un minuto.' }));
+      return;
+    }
+
+    const payload = await parseJsonBody(req);
+    const name = String(payload.name || '').trim();
+    const email = String(payload.email || '').trim().toLowerCase();
+    const password = String(payload.password || '');
+
+    if (name.length < 2) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Ingresa tu nombre completo (mínimo 2 caracteres).' }));
+      return;
+    }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Ingresa un correo electrónico válido.' }));
+      return;
+    }
+    if (password.length < 6) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'La contraseña debe tener al menos 6 caracteres.' }));
+      return;
+    }
+
+    const usersDb = readDbFile('users.json', {});
+    const existing = Object.values(usersDb).find(u => String(u.email || '').toLowerCase() === email);
+    if (existing) {
+      res.writeHead(409, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Este correo ya está registrado. Inicia sesión con tu contraseña.' }));
+      return;
+    }
+
+    const user = {
+      id: 'usr_' + crypto.randomBytes(8).toString('hex'),
+      email,
+      name,
+      role: 'FREE',
+      passwordHash: hashPassword(password),
+      createdAt: new Date().toISOString(),
+      subscription: {
+        plan: 'FREE',
+        status: 'ACTIVE',
+        startedAt: new Date().toISOString(),
+        expiresAt: null,
+        autoRenew: false,
+        accessLevel: 'FREE',
+        paymentGatewayReady: true
+      }
+    };
+
+    usersDb[user.id] = user;
+    writeDbFile('users.json', usersDb);
+
+    const { sessionId, csrfToken } = createSession(user.id, user.role, user.email);
+    const secureFlag = NODE_ENV === 'production' ? '; Secure' : '';
+    res.setHeader('Set-Cookie', `streaktracker_session=${sessionId}; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=604800`);
+
+    logSecurityEvent('REGISTER_SUCCESS', { userId: user.id, role: user.role }, clientIp);
+
+    res.writeHead(201, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      success: true,
+      user: sanitizeUserForClient(user),
+      csrfToken
+    }));
+    return;
+  }
+
   if (pathname === '/api/auth/login' && req.method === 'POST') {
     const rl = checkRateLimit(`login_${clientIp}`, RATE_LIMIT_LOGIN_MAX);
     if (!rl.allowed) {
       logSecurityEvent('RATE_LIMIT_EXCEEDED', { endpoint: '/api/auth/login', limit: RATE_LIMIT_LOGIN_MAX }, clientIp);
       res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': Math.ceil(rl.resetInMs / 1000) });
-      res.end(JSON.stringify({ error: 'Too Many Requests: Inténtalo de nuevo en un minuto.' }));
+      res.end(JSON.stringify({ error: 'Demasiados intentos. Inténtalo de nuevo en un minuto.' }));
       return;
     }
 
     const payload = await parseJsonBody(req);
-    const email = payload.email || 'trader@streaktracker.io';
+    const email = String(payload.email || '').trim().toLowerCase();
+    const password = String(payload.password || '');
+
+    if (!email || !password) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Ingresa tu correo electrónico y contraseña.' }));
+      return;
+    }
+
     const usersDb = readDbFile('users.json', {});
-    
-    let user = Object.values(usersDb).find(u => u.email === email);
-    if (!user) {
-      const isRootAdmin = email === 'admin@streaktracker.io';
-      user = {
-        id: isRootAdmin ? 'admin_root' : 'usr_' + Date.now(),
-        email,
-        name: isRootAdmin ? 'Administrador Global' : 'Usuario ' + email.split('@')[0],
-        role: isRootAdmin ? 'ADMIN' : 'FREE',
-        subscription: {
-          plan: isRootAdmin ? 'VIP' : 'FREE',
-          status: 'ACTIVE',
-          startedAt: new Date().toISOString(),
-          expiresAt: isRootAdmin ? null : null,
-          autoRenew: false,
-          accessLevel: isRootAdmin ? 'ADMIN' : 'FREE',
-          paymentGatewayReady: true
-        }
-      };
-      usersDb[user.id] = user;
-      writeDbFile('users.json', usersDb);
+    const user = Object.values(usersDb).find(u => String(u.email || '').toLowerCase() === email);
+
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      logSecurityEvent('LOGIN_FAILED', { email }, clientIp);
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Correo o contraseña incorrectos.' }));
+      return;
     }
 
     const { sessionId, csrfToken } = createSession(user.id, user.role, user.email);
     const secureFlag = NODE_ENV === 'production' ? '; Secure' : '';
     res.setHeader('Set-Cookie', `streaktracker_session=${sessionId}; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=604800`);
-    
+
     logSecurityEvent('LOGIN_SUCCESS', { userId: user.id, role: user.role }, clientIp);
 
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({
       success: true,
-      user,
+      user: sanitizeUserForClient(user),
       csrfToken
+    }));
+    return;
+  }
+
+  if (pathname === '/api/auth/forgot-password' && req.method === 'POST') {
+    const rl = checkRateLimit(`forgot_${clientIp}`, 5);
+    if (!rl.allowed) {
+      res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': Math.ceil(rl.resetInMs / 1000) });
+      res.end(JSON.stringify({ error: 'Demasiadas solicitudes. Espera un minuto antes de volver a intentar.' }));
+      return;
+    }
+
+    const payload = await parseJsonBody(req);
+    const email = String(payload.email || '').trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Ingresa un correo electrónico válido.' }));
+      return;
+    }
+
+    const usersDb = readDbFile('users.json', {});
+    const user = Object.values(usersDb).find(u => String(u.email || '').toLowerCase() === email);
+
+    let emailSent = false;
+    let devCode = undefined;
+
+    if (user) {
+      const code = String(crypto.randomInt(100000, 999999));
+      passwordResetTokens.set(email, {
+        codeHash: hashPassword(code),
+        expiresAt: Date.now() + 15 * 60 * 1000,
+        attempts: 0
+      });
+
+      emailSent = await sendPasswordResetEmail(email, code);
+      if (!emailSent && PAYMENT_ENVIRONMENT !== 'PRODUCTION') {
+        devCode = code;
+      }
+      logSecurityEvent('PASSWORD_RESET_REQUESTED', { userId: user.id, emailSent }, clientIp);
+    }
+
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      success: true,
+      emailSent,
+      ...(devCode ? { devCode } : {}),
+      message: emailSent
+        ? 'Te enviamos un código de 6 dígitos a tu correo electrónico. Revisa también tu carpeta de spam.'
+        : 'Si tu correo está registrado, se generó un código de verificación de 6 dígitos válido por 15 minutos.'
+    }));
+    return;
+  }
+
+  if (pathname === '/api/auth/reset-password' && req.method === 'POST') {
+    const rl = checkRateLimit(`reset_${clientIp}`, 5);
+    if (!rl.allowed) {
+      res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': Math.ceil(rl.resetInMs / 1000) });
+      res.end(JSON.stringify({ error: 'Demasiados intentos. Espera un minuto.' }));
+      return;
+    }
+
+    const payload = await parseJsonBody(req);
+    const email = String(payload.email || '').trim().toLowerCase();
+    const code = String(payload.code || '').trim();
+    const newPassword = String(payload.newPassword || '');
+
+    if (!email || !code || newPassword.length < 6) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Completa el correo, el código de 6 dígitos y una nueva contraseña (mínimo 6 caracteres).' }));
+      return;
+    }
+
+    const tokenRecord = passwordResetTokens.get(email);
+    if (!tokenRecord || Date.now() > tokenRecord.expiresAt) {
+      passwordResetTokens.delete(email);
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'El código expiró o no es válido. Solicita uno nuevo.' }));
+      return;
+    }
+
+    tokenRecord.attempts += 1;
+    if (tokenRecord.attempts > 5) {
+      passwordResetTokens.delete(email);
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Demasiados intentos fallidos. Solicita un nuevo código.' }));
+      return;
+    }
+
+    if (!verifyPassword(code, tokenRecord.codeHash)) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Código incorrecto. Verifica los 6 dígitos e inténtalo nuevamente.' }));
+      return;
+    }
+
+    const usersDb = readDbFile('users.json', {});
+    const user = Object.values(usersDb).find(u => String(u.email || '').toLowerCase() === email);
+    if (!user) {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Cuenta no encontrada.' }));
+      return;
+    }
+
+    usersDb[user.id] = {
+      ...user,
+      passwordHash: hashPassword(newPassword),
+      updatedAt: new Date().toISOString()
+    };
+    writeDbFile('users.json', usersDb);
+    passwordResetTokens.delete(email);
+
+    logSecurityEvent('PASSWORD_RESET_COMPLETED', { userId: user.id }, clientIp);
+
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      success: true,
+      message: 'Contraseña actualizada correctamente. Ya puedes iniciar sesión.'
     }));
     return;
   }
@@ -418,7 +672,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: true, user }));
+      res.end(JSON.stringify({ success: true, user: sanitizeUserForClient(user) }));
       return;
     }
 
@@ -426,6 +680,7 @@ const server = http.createServer(async (req, res) => {
       const payload = await parseJsonBody(req);
       const sanitizedUpdate = { ...payload };
       delete sanitizedUpdate.id;
+      delete sanitizedUpdate.passwordHash;
       if (authSession.role !== 'ADMIN') {
         delete sanitizedUpdate.role;
       }
@@ -439,7 +694,7 @@ const server = http.createServer(async (req, res) => {
       writeDbFile('users.json', usersDb);
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: true, user: usersDb[authenticatedUserId] }));
+      res.end(JSON.stringify({ success: true, user: sanitizeUserForClient(usersDb[authenticatedUserId]) }));
       return;
     }
   }
@@ -779,6 +1034,13 @@ const server = http.createServer(async (req, res) => {
   }
 
   // 11. Serve Static Frontend Web Files (Landing, Dashboard, Assets)
+  // Proteger el Dashboard: si el usuario entra a / o /index.html sin sesión activa, redirigir al Portal de Registro/Login
+  if ((pathname === '/' || pathname === '/index.html') && !authSession) {
+    res.writeHead(302, { 'Location': '/landing.html', 'Cache-Control': 'no-cache, no-store, must-revalidate' });
+    res.end();
+    return;
+  }
+
   let distDir = path.join(__dirname, 'dist');
   if (!fs.existsSync(distDir)) {
     distDir = path.join(__dirname, '../dist');

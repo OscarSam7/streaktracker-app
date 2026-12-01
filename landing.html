@@ -823,8 +823,8 @@
     </section>
   </main>
 
-  <!-- Modal Unificado de Autenticación (Registro / Inicio de Sesión) -->
-  <dialog id="auth-modal" class="custom-dialog" style="width: 95vw; max-width: 480px; padding: 2rem; border-radius: 1.25rem; border: 1px solid rgba(56, 189, 248, 0.4); color: #f8fafc; background: #0b1320; box-shadow: 0 0 60px rgba(15, 23, 42, 0.95); overflow-y: auto;">
+  <!-- Modal Unificado de Autenticación (Registro / Inicio de Sesión / Recuperar Contraseña) -->
+  <dialog id="auth-modal" class="custom-dialog" style="width: 95vw; max-width: 460px; padding: 1.85rem; border-radius: 1.25rem; border: 1px solid rgba(56, 189, 248, 0.4); color: #f8fafc; background: #0b1320; box-shadow: 0 0 60px rgba(15, 23, 42, 0.95); overflow-y: auto;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.85rem;">
       <div style="display: flex; align-items: center; gap: 0.75rem;">
         <div class="brand-logo-pill" style="padding: 4px 10px; background: #ffffff; border-radius: 9999px; box-shadow: 0 0 16px rgba(255,255,255,0.4); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
@@ -832,221 +832,213 @@
         </div>
         <div>
           <div style="font-size: 0.65rem; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.05em;">Rastreador de Rachas</div>
-          <h3 id="auth-modal-title" style="font-size: 1.15rem; font-weight: 900; color: #fff; margin: 0;">Portal EnRachas</h3>
-          <p id="auth-modal-subtitle" style="font-size: 0.75rem; color: #94a3b8; margin: 0.15rem 0 0 0;">Crea tu cuenta o inicia sesión para ingresar a la terminal.</p>
+          <h3 id="auth-modal-title" style="font-size: 1.15rem; font-weight: 900; color: #fff; margin: 0;">Crear Cuenta en EnRachas</h3>
+          <p id="auth-modal-subtitle" style="font-size: 0.75rem; color: #94a3b8; margin: 0.15rem 0 0 0;">Regístrate con tu correo y contraseña segura.</p>
         </div>
       </div>
-      <button id="close-auth-modal" class="btn" style="padding: 0.25rem 0.6rem; cursor: pointer;">✕</button>
+      <button type="button" id="close-auth-modal" class="btn" style="padding: 0.25rem 0.6rem; cursor: pointer;">✕</button>
     </div>
 
     <!-- Pestañas Registro vs Iniciar Sesión -->
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; background: rgba(255,255,255,0.04); padding: 0.35rem; border-radius: 0.5rem; margin-bottom: 1.25rem; border: 1px solid rgba(255,255,255,0.08);">
+    <div id="auth-tabs-bar" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; background: rgba(255,255,255,0.04); padding: 0.35rem; border-radius: 0.5rem; margin-bottom: 1.25rem; border: 1px solid rgba(255,255,255,0.08);">
       <button type="button" id="tab-auth-register" class="filter-pill active" style="text-align: center; border-radius: 0.35rem; margin: 0; font-weight: 700;">📝 Crear Cuenta</button>
       <button type="button" id="tab-auth-login" class="filter-pill" style="text-align: center; border-radius: 0.35rem; margin: 0; font-weight: 700;">🔑 Iniciar Sesión</button>
     </div>
 
+    <!-- Formulario Principal: Registro / Login -->
     <form id="auth-form">
-      <div id="auth-group-name" class="form-group" style="margin-bottom: 1rem;">
-        <label style="display: block; font-size: 0.78rem; color: #cbd5e1; font-weight: 700; margin-bottom: 0.35rem;">Nombre Completo:</label>
-        <input type="text" id="auth-user-name" required placeholder="Ej. Carlos Mendoza" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.18); color: #fff; padding: 0.6rem 0.8rem; border-radius: 0.45rem; font-size: 0.88rem; box-sizing: border-box;" />
+      <div id="auth-group-name" class="form-group" style="margin-bottom: 0.9rem;">
+        <label for="auth-user-name" style="display: block; font-size: 0.78rem; color: #cbd5e1; font-weight: 700; margin-bottom: 0.35rem;">Nombre Completo:</label>
+        <input type="text" id="auth-user-name" autocomplete="name" placeholder="Ej. Carlos Mendoza" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.18); color: #fff; padding: 0.62rem 0.8rem; border-radius: 0.45rem; font-size: 0.88rem; box-sizing: border-box;" />
       </div>
 
-      <div class="form-group" style="margin-bottom: 1rem;">
-        <label style="display: block; font-size: 0.78rem; color: #cbd5e1; font-weight: 700; margin-bottom: 0.35rem;">Correo Electrónico:</label>
-        <input type="email" id="auth-user-email" required placeholder="tu.email@ejemplo.com" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.18); color: #fff; padding: 0.6rem 0.8rem; border-radius: 0.45rem; font-size: 0.88rem; box-sizing: border-box;" />
+      <div class="form-group" style="margin-bottom: 0.9rem;">
+        <label for="auth-user-email" style="display: block; font-size: 0.78rem; color: #cbd5e1; font-weight: 700; margin-bottom: 0.35rem;">Correo Electrónico:</label>
+        <input type="email" id="auth-user-email" required autocomplete="email" placeholder="tu.email@ejemplo.com" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.18); color: #fff; padding: 0.62rem 0.8rem; border-radius: 0.45rem; font-size: 0.88rem; box-sizing: border-box;" />
       </div>
 
-      <div id="auth-group-plan" class="form-group" style="margin-bottom: 1.25rem;">
-        <label style="display: block; font-size: 0.78rem; color: #cbd5e1; font-weight: 700; margin-bottom: 0.5rem;">Elige tu Plan:</label>
-        <input type="hidden" id="auth-user-plan" value="FREE" />
+      <div class="form-group" style="margin-bottom: 0.9rem;">
+        <label for="auth-user-password" style="display: block; font-size: 0.78rem; color: #cbd5e1; font-weight: 700; margin-bottom: 0.35rem;">Contraseña:</label>
+        <div style="position: relative; display: flex; align-items: center;">
+          <input type="password" id="auth-user-password" required minlength="6" autocomplete="current-password" placeholder="Mínimo 6 caracteres" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.18); color: #fff; padding: 0.62rem 2.75rem 0.62rem 0.8rem; border-radius: 0.45rem; font-size: 0.88rem; box-sizing: border-box;" />
+          <button type="button" class="btn-toggle-password" data-target="auth-user-password" aria-label="Mostrar u ocultar contraseña" title="Mostrar / Ocultar contraseña" style="position: absolute; right: 0.45rem; background: transparent; border: none; color: #94a3b8; cursor: pointer; font-size: 1.05rem; padding: 0.25rem 0.35rem; line-height: 1;">👁️</button>
+        </div>
+      </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
-          <div id="card-select-free" class="plan-choice-card active" data-choice-plan="FREE" style="border: 2px solid #38bdf8; background: rgba(56, 189, 248, 0.08); border-radius: 0.65rem; padding: 0.85rem; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s ease;">
-            <div>
-              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.25rem;">
-                <strong style="font-size: 0.88rem; color: #fff;">Plan INICIO</strong>
-                <span class="plan-radio-dot" style="width: 14px; height: 14px; border-radius: 50%; border: 2px solid #38bdf8; background: #38bdf8; display: inline-block;"></span>
-              </div>
-              <div style="font-size: 1.05rem; font-weight: 900; color: #cbd5e1; margin-bottom: 0.35rem;">$0<span style="font-size: 0.7rem; font-weight: normal; color: #94a3b8;">/mes</span></div>
-              <p style="font-size: 0.72rem; color: #cbd5e1; margin: 0; line-height: 1.35;">
-                • 3 Ligas<br/>
-                • Sin Telegram
-              </p>
-            </div>
-            <button type="button" class="btn-card-choice" style="margin-top: 0.6rem; width: 100%; padding: 0.35rem 0.5rem; font-size: 0.72rem; font-weight: 700; background: rgba(255, 255, 255, 0.1); color: #cbd5e1; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 0.35rem; cursor: pointer; pointer-events: none;">
-              Empezar Gratis
-            </button>
-          </div>
+      <div id="auth-group-confirm-password" class="form-group" style="margin-bottom: 1rem;">
+        <label for="auth-user-password-confirm" style="display: block; font-size: 0.78rem; color: #cbd5e1; font-weight: 700; margin-bottom: 0.35rem;">Confirmar Contraseña:</label>
+        <div style="position: relative; display: flex; align-items: center;">
+          <input type="password" id="auth-user-password-confirm" minlength="6" autocomplete="new-password" placeholder="Repite tu contraseña" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.18); color: #fff; padding: 0.62rem 2.75rem 0.62rem 0.8rem; border-radius: 0.45rem; font-size: 0.88rem; box-sizing: border-box;" />
+          <button type="button" class="btn-toggle-password" data-target="auth-user-password-confirm" aria-label="Mostrar u ocultar confirmación" title="Mostrar / Ocultar contraseña" style="position: absolute; right: 0.45rem; background: transparent; border: none; color: #94a3b8; cursor: pointer; font-size: 1.05rem; padding: 0.25rem 0.35rem; line-height: 1;">👁️</button>
+        </div>
+      </div>
 
-          <div id="card-select-vip" class="plan-choice-card" data-choice-plan="VIP" style="position: relative; border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(15, 23, 42, 0.6); border-radius: 0.65rem; padding: 0.85rem; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s ease;">
-            <div style="position: absolute; top: -9px; right: 8px; background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%); color: #fff; font-size: 0.58rem; font-weight: 800; padding: 0.1rem 0.4rem; border-radius: 4px; box-shadow: 0 2px 8px rgba(37,99,235,0.5);">
-              DESTACADO
-            </div>
-            <div>
-              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.25rem;">
-                <strong style="font-size: 0.88rem; color: #fff;">Plan VIP</strong>
-                <span class="plan-radio-dot" style="width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3); background: transparent; display: inline-block;"></span>
-              </div>
-              <div style="font-size: 1rem; font-weight: 900; color: #38bdf8; margin-bottom: 0.35rem;">$2<span style="font-size: 0.65rem; font-weight: normal; color: #94a3b8;"> por 7 días, luego $39/mes</span></div>
-              <p style="font-size: 0.72rem; color: #cbd5e1; margin: 0; line-height: 1.35;">
-                • +51 Ligas<br/>
-                • Señales VIP + TG
-              </p>
-            </div>
-            <button type="button" class="btn-card-choice" style="margin-top: 0.6rem; width: 100%; padding: 0.35rem 0.5rem; font-size: 0.72rem; font-weight: 700; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 0.35rem; cursor: pointer; pointer-events: none;">
-              Elegir VIP
-            </button>
+      <div id="auth-forgot-row" style="display: none; text-align: right; margin-top: -0.45rem; margin-bottom: 1rem;">
+        <button type="button" id="btn-open-forgot-password" style="background: none; border: none; color: #38bdf8; font-size: 0.78rem; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 0;">¿Olvidaste tu contraseña?</button>
+      </div>
+
+      <div id="auth-error-msg" style="display: none; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; padding: 0.55rem 0.75rem; border-radius: 0.4rem; font-size: 0.78rem; margin-bottom: 1rem;"></div>
+      <div id="auth-success-msg" style="display: none; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; padding: 0.55rem 0.75rem; border-radius: 0.4rem; font-size: 0.78rem; margin-bottom: 1rem;"></div>
+
+      <button type="submit" id="auth-submit-btn" style="width: 100%; padding: 0.75rem; background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%); border: none; border-radius: 0.45rem; color: #fff; font-weight: 800; font-size: 0.95rem; cursor: pointer; box-shadow: 0 4px 15px rgba(56,189,248,0.4); transition: all 0.2s ease;">
+        🚀 Crear Cuenta e Ingresar
+      </button>
+    </form>
+
+    <!-- Formulario de Recuperación de Contraseña -->
+    <form id="recovery-form" style="display: none;">
+      <div class="form-group" style="margin-bottom: 0.9rem;">
+        <label for="recovery-email" style="display: block; font-size: 0.78rem; color: #cbd5e1; font-weight: 700; margin-bottom: 0.35rem;">Correo Electrónico Registrado:</label>
+        <input type="email" id="recovery-email" required placeholder="tu.email@ejemplo.com" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.18); color: #fff; padding: 0.62rem 0.8rem; border-radius: 0.45rem; font-size: 0.88rem; box-sizing: border-box;" />
+      </div>
+
+      <div id="recovery-step2-fields" style="display: none;">
+        <div class="form-group" style="margin-bottom: 0.9rem;">
+          <label for="recovery-code" style="display: block; font-size: 0.78rem; color: #cbd5e1; font-weight: 700; margin-bottom: 0.35rem;">Código de Verificación (6 dígitos):</label>
+          <input type="text" id="recovery-code" inputmode="numeric" maxlength="6" placeholder="Ej. 482910" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(56,189,248,0.4); color: #fff; padding: 0.62rem 0.8rem; border-radius: 0.45rem; font-size: 1rem; letter-spacing: 0.2em; text-align: center; font-weight: 800; box-sizing: border-box;" />
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0.9rem;">
+          <label for="recovery-new-password" style="display: block; font-size: 0.78rem; color: #cbd5e1; font-weight: 700; margin-bottom: 0.35rem;">Nueva Contraseña:</label>
+          <div style="position: relative; display: flex; align-items: center;">
+            <input type="password" id="recovery-new-password" minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres" style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.18); color: #fff; padding: 0.62rem 2.75rem 0.62rem 0.8rem; border-radius: 0.45rem; font-size: 0.88rem; box-sizing: border-box;" />
+            <button type="button" class="btn-toggle-password" data-target="recovery-new-password" aria-label="Mostrar u ocultar nueva contraseña" title="Mostrar / Ocultar contraseña" style="position: absolute; right: 0.45rem; background: transparent; border: none; color: #94a3b8; cursor: pointer; font-size: 1.05rem; padding: 0.25rem 0.35rem; line-height: 1;">👁️</button>
           </div>
         </div>
       </div>
 
-      <div id="auth-error-msg" style="display: none; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: #fca5a5; padding: 0.5rem 0.75rem; border-radius: 0.35rem; font-size: 0.78rem; margin-bottom: 1rem;"></div>
+      <div id="recovery-error-msg" style="display: none; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; padding: 0.55rem 0.75rem; border-radius: 0.4rem; font-size: 0.78rem; margin-bottom: 1rem;"></div>
+      <div id="recovery-info-msg" style="display: none; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.4); color: #bae6fd; padding: 0.6rem 0.75rem; border-radius: 0.4rem; font-size: 0.78rem; margin-bottom: 1rem; line-height: 1.45;"></div>
 
-      <button type="submit" id="auth-submit-btn" style="width: 100%; padding: 0.75rem; background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%); border: none; border-radius: 0.45rem; color: #fff; font-weight: 800; font-size: 0.95rem; cursor: pointer; box-shadow: 0 4px 15px rgba(56,189,248,0.4); transition: all 0.2s ease;">
-        🚀 Continuar a la Terminal
+      <button type="submit" id="recovery-submit-btn" style="width: 100%; padding: 0.75rem; background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%); border: none; border-radius: 0.45rem; color: #fff; font-weight: 800; font-size: 0.92rem; cursor: pointer; box-shadow: 0 4px 15px rgba(56,189,248,0.4);">
+        📩 Enviar Código de Recuperación
       </button>
-    </form>
 
-    <div style="margin-top: 1.25rem; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 0.85rem; text-align: center;">
-      <span style="font-size: 0.72rem; color: #94a3b8; display: block; margin-bottom: 0.5rem;">Cuentas de prueba rápida:</span>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0.5rem; width: 100%;">
-        <button type="button" class="btn-demo-quick" data-demo-email="vip@enrachas.com" data-demo-name="Trader VIP" data-demo-plan="VIP" style="font-size: 0.76rem; font-weight: 700; padding: 0.45rem 0.6rem; background: rgba(56,189,248,0.2); border: 1px solid rgba(56,189,248,0.45); color: #38bdf8; border-radius: 6px; cursor: pointer;">⚡ Demo VIP</button>
-        <button type="button" class="btn-demo-quick" data-demo-email="admin@enrachas.com" data-demo-name="Administrador Central" data-demo-plan="ADMIN" style="font-size: 0.76rem; font-weight: 700; padding: 0.45rem 0.6rem; background: rgba(250,204,21,0.18); border: 1px solid rgba(250,204,21,0.45); color: #facc15; border-radius: 6px; cursor: pointer;">🛡️ Admin Demo</button>
-        <button type="button" class="btn-demo-quick" data-demo-email="demo@enrachas.com" data-demo-name="Operador Free" data-demo-plan="FREE" style="font-size: 0.76rem; font-weight: 700; padding: 0.45rem 0.6rem; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #cbd5e1; border-radius: 6px; cursor: pointer;">🟢 Demo Free</button>
+      <div style="text-align: center; margin-top: 0.95rem;">
+        <button type="button" id="btn-back-to-login" style="background: none; border: none; color: #94a3b8; font-size: 0.78rem; font-weight: 600; cursor: pointer; text-decoration: underline;">← Volver a Iniciar Sesión</button>
       </div>
-    </div>
+    </form>
   </dialog>
 
-  <!-- Script de Interacción y Autenticación del Portal -->
+  <!-- Script de Interacción y Autenticación Real del Portal -->
   <script>
     const STORAGE_KEY_USER = 'streaktracker_user_profile_v2';
 
     const authModal = document.getElementById('auth-modal');
     const closeAuthModal = document.getElementById('close-auth-modal');
+    const authTabsBar = document.getElementById('auth-tabs-bar');
     const tabRegister = document.getElementById('tab-auth-register');
     const tabLogin = document.getElementById('tab-auth-login');
     const authForm = document.getElementById('auth-form');
+    const recoveryForm = document.getElementById('recovery-form');
     const authTitle = document.getElementById('auth-modal-title');
     const authSubtitle = document.getElementById('auth-modal-subtitle');
     const groupName = document.getElementById('auth-group-name');
-    const groupPlan = document.getElementById('auth-group-plan');
+    const groupConfirmPassword = document.getElementById('auth-group-confirm-password');
+    const forgotRow = document.getElementById('auth-forgot-row');
     const submitBtn = document.getElementById('auth-submit-btn');
     const errorMsg = document.getElementById('auth-error-msg');
-    
-    const cardFree = document.getElementById('card-select-free');
-    const cardVip = document.getElementById('card-select-vip');
-    const hiddenPlanInput = document.getElementById('auth-user-plan');
+    const successMsg = document.getElementById('auth-success-msg');
+
+    const recoveryEmailInput = document.getElementById('recovery-email');
+    const recoveryStep2Fields = document.getElementById('recovery-step2-fields');
+    const recoveryCodeInput = document.getElementById('recovery-code');
+    const recoveryNewPasswordInput = document.getElementById('recovery-new-password');
+    const recoverySubmitBtn = document.getElementById('recovery-submit-btn');
+    const recoveryErrorMsg = document.getElementById('recovery-error-msg');
+    const recoveryInfoMsg = document.getElementById('recovery-info-msg');
 
     let currentMode = 'register';
-    let selectedPlan = 'VIP'; // Default to VIP for maximum experience
+    let recoveryStep = 1;
 
-    function setPlanChoice(plan) {
-      selectedPlan = plan;
-      if (hiddenPlanInput) hiddenPlanInput.value = plan;
-
-      if (plan === 'FREE') {
-        if (cardFree) {
-          cardFree.classList.add('active');
-          cardFree.style.borderColor = '#38bdf8';
-          cardFree.style.background = 'rgba(56, 189, 248, 0.08)';
-          const dot = cardFree.querySelector('.plan-radio-dot');
-          if (dot) { dot.style.borderColor = '#38bdf8'; dot.style.background = '#38bdf8'; }
-        }
-        if (cardVip) {
-          cardVip.classList.remove('active');
-          cardVip.style.borderColor = 'rgba(255, 255, 255, 0.15)';
-          cardVip.style.background = 'rgba(15, 23, 42, 0.6)';
-          const dot = cardVip.querySelector('.plan-radio-dot');
-          if (dot) { dot.style.borderColor = 'rgba(255,255,255,0.3)'; dot.style.background = 'transparent'; }
-        }
-      } else {
-        if (cardVip) {
-          cardVip.classList.add('active');
-          cardVip.style.borderColor = '#38bdf8';
-          cardVip.style.background = 'rgba(56, 189, 248, 0.15)';
-          const dot = cardVip.querySelector('.plan-radio-dot');
-          if (dot) { dot.style.borderColor = '#38bdf8'; dot.style.background = '#38bdf8'; }
-        }
-        if (cardFree) {
-          cardFree.classList.remove('active');
-          cardFree.style.borderColor = 'rgba(255, 255, 255, 0.15)';
-          cardFree.style.background = 'rgba(15, 23, 42, 0.6)';
-          const dot = cardFree.querySelector('.plan-radio-dot');
-          if (dot) { dot.style.borderColor = 'rgba(255,255,255,0.3)'; dot.style.background = 'transparent'; }
-        }
-      }
+    function showNotice(el, text) {
+      if (!el) return;
+      el.textContent = text;
+      el.style.display = text ? 'block' : 'none';
     }
 
-    cardFree?.addEventListener('click', () => setPlanChoice('FREE'));
-    cardVip?.addEventListener('click', () => setPlanChoice('VIP'));
+    // Ojito para mostrar / ocultar contraseña en todos los campos de password
+    document.querySelectorAll('.btn-toggle-password').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-target');
+        const input = targetId ? document.getElementById(targetId) : null;
+        if (!input) return;
+        const isHidden = input.type === 'password';
+        input.type = isHidden ? 'text' : 'password';
+        btn.textContent = isHidden ? '🙈' : '👁️';
+      });
+    });
 
-    function setAuthMode(mode, presetPlan = null) {
+    function setAuthMode(mode) {
       currentMode = mode;
-      if (errorMsg) errorMsg.style.display = 'none';
+      showNotice(errorMsg, '');
+      showNotice(successMsg, '');
+      showNotice(recoveryErrorMsg, '');
+      showNotice(recoveryInfoMsg, '');
 
-      if (presetPlan) setPlanChoice(presetPlan);
+      const nameInput = document.getElementById('auth-user-name');
+      const passInput = document.getElementById('auth-user-password');
+      const confirmInput = document.getElementById('auth-user-password-confirm');
+
+      if (mode === 'recovery') {
+        if (authTabsBar) authTabsBar.style.display = 'none';
+        if (authForm) authForm.style.display = 'none';
+        if (recoveryForm) recoveryForm.style.display = 'block';
+        if (authTitle) authTitle.innerText = 'Recuperar Contraseña';
+        if (authSubtitle) authSubtitle.innerText = 'Te ayudamos a restablecer el acceso a tu cuenta.';
+        recoveryStep = 1;
+        if (recoveryStep2Fields) recoveryStep2Fields.style.display = 'none';
+        if (recoverySubmitBtn) recoverySubmitBtn.innerText = '📩 Enviar Código de Recuperación';
+        const loginEmail = document.getElementById('auth-user-email')?.value?.trim();
+        if (loginEmail && recoveryEmailInput && !recoveryEmailInput.value) {
+          recoveryEmailInput.value = loginEmail;
+        }
+        return;
+      }
+
+      if (authTabsBar) authTabsBar.style.display = 'grid';
+      if (authForm) authForm.style.display = 'block';
+      if (recoveryForm) recoveryForm.style.display = 'none';
 
       if (mode === 'register') {
         tabRegister?.classList.add('active');
         tabLogin?.classList.remove('active');
         if (authTitle) authTitle.innerText = 'Crear Cuenta en EnRachas';
-        if (authSubtitle) authSubtitle.innerText = 'Accede de inmediato a la terminal analítica de fútbol.';
+        if (authSubtitle) authSubtitle.innerText = 'Regístrate con tu correo y contraseña segura.';
         if (groupName) groupName.style.display = 'block';
-        if (groupPlan) groupPlan.style.display = 'block';
-        if (submitBtn) submitBtn.innerText = '🚀 Registrarse e Ingresar';
+        if (groupConfirmPassword) groupConfirmPassword.style.display = 'block';
+        if (forgotRow) forgotRow.style.display = 'none';
+        if (nameInput) nameInput.required = true;
+        if (confirmInput) confirmInput.required = true;
+        if (passInput) passInput.autocomplete = 'new-password';
+        if (submitBtn) submitBtn.innerText = '🚀 Crear Cuenta e Ingresar';
       } else {
         tabLogin?.classList.add('active');
         tabRegister?.classList.remove('active');
         if (authTitle) authTitle.innerText = 'Iniciar Sesión en EnRachas';
-        if (authSubtitle) authSubtitle.innerText = 'Ingresa tu correo para sincronizar tu perfil.';
+        if (authSubtitle) authSubtitle.innerText = 'Ingresa tu correo y contraseña para continuar.';
         if (groupName) groupName.style.display = 'none';
-        if (groupPlan) groupPlan.style.display = 'none';
+        if (groupConfirmPassword) groupConfirmPassword.style.display = 'none';
+        if (forgotRow) forgotRow.style.display = 'block';
+        if (nameInput) nameInput.required = false;
+        if (confirmInput) confirmInput.required = false;
+        if (passInput) passInput.autocomplete = 'current-password';
         if (submitBtn) submitBtn.innerText = '🔑 Iniciar Sesión';
       }
     }
 
-    function openModal(mode = 'register', presetPlan = 'VIP') {
-      setAuthMode(mode, presetPlan);
+    function openModal(mode = 'register') {
+      setAuthMode(mode);
       authModal?.showModal();
     }
 
-    function authenticateAndEnter(email, name, role) {
-      const plan = role === 'ADMIN' ? 'VIP' : (role === 'TRIAL' ? 'PRO' : role);
-      const userObj = {
-        id: 'usr_' + Date.now(),
-        name: name || 'Operador EnRachas',
-        email: email.toLowerCase().trim(),
-        role: role,
-        subscription: {
-          plan: plan,
-          status: role === 'TRIAL' ? 'TRIAL' : 'ACTIVE',
-          startedAt: new Date().toISOString(),
-          expiresAt: role === 'FREE' ? null : new Date(Date.now() + 30 * 86400000).toISOString(),
-          autoRenew: role !== 'FREE',
-          accessLevel: role,
-          paymentGatewayReady: true
-        }
-      };
-
-      try {
-        localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(userObj));
-      } catch (e) {
-        console.error('Error saving user profile:', e);
-      }
-
-      window.location.href = '/index.html';
-    }
-
     document.getElementById('nav-login-btn')?.addEventListener('click', () => openModal('login'));
-    document.getElementById('hero-cta-btn')?.addEventListener('click', () => openModal('register', 'VIP'));
-    document.getElementById('cta-bottom-btn')?.addEventListener('click', () => openModal('register', 'VIP'));
-    document.getElementById('open-audit-portal-btn')?.addEventListener('click', () => { window.location.href = '/index.html?tab=audit'; });
+    document.getElementById('hero-cta-btn')?.addEventListener('click', () => openModal('register'));
+    document.getElementById('cta-bottom-btn')?.addEventListener('click', () => openModal('register'));
+    document.getElementById('open-audit-portal-btn')?.addEventListener('click', () => openModal('login'));
 
     document.querySelectorAll('.btn-plan-select').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const plan = btn.getAttribute('data-plan') || 'VIP';
-        openModal('register', plan);
-      });
+      btn.addEventListener('click', () => openModal('register'));
     });
 
     closeAuthModal?.addEventListener('click', () => authModal?.close());
@@ -1054,33 +1046,167 @@
 
     tabRegister?.addEventListener('click', () => setAuthMode('register'));
     tabLogin?.addEventListener('click', () => setAuthMode('login'));
+    document.getElementById('btn-open-forgot-password')?.addEventListener('click', () => setAuthMode('recovery'));
+    document.getElementById('btn-back-to-login')?.addEventListener('click', () => setAuthMode('login'));
 
-    // Handle Form Submit
-    authForm?.addEventListener('submit', (e) => {
+    // Envío real de Registro / Inicio de Sesión al servidor
+    authForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const emailInput = document.getElementById('auth-user-email');
-      const nameInput = document.getElementById('auth-user-name');
-      const email = emailInput?.value.trim().toLowerCase();
-      const name = nameInput?.value.trim() || 'Operador EnRachas';
+      showNotice(errorMsg, '');
+      showNotice(successMsg, '');
 
-      if (!email) return;
+      const email = document.getElementById('auth-user-email')?.value.trim().toLowerCase() || '';
+      const name = document.getElementById('auth-user-name')?.value.trim() || '';
+      const password = document.getElementById('auth-user-password')?.value || '';
+      const confirmPassword = document.getElementById('auth-user-password-confirm')?.value || '';
 
-      const role = currentMode === 'register' ? selectedPlan : 'VIP';
-      authenticateAndEnter(email, name, role);
+      if (!email || !password) {
+        showNotice(errorMsg, 'Completa tu correo electrónico y contraseña.');
+        return;
+      }
+
+      if (currentMode === 'register') {
+        if (name.length < 2) {
+          showNotice(errorMsg, 'Ingresa tu nombre completo (mínimo 2 caracteres).');
+          return;
+        }
+        if (password.length < 6) {
+          showNotice(errorMsg, 'La contraseña debe tener al menos 6 caracteres.');
+          return;
+        }
+        if (password !== confirmPassword) {
+          showNotice(errorMsg, 'Las contraseñas no coinciden. Verifica e inténtalo nuevamente.');
+          return;
+        }
+      }
+
+      const endpoint = currentMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+      const bodyPayload = currentMode === 'register' ? { name, email, password } : { email, password };
+
+      const originalLabel = submitBtn ? submitBtn.innerText : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerText = '⏳ Verificando...';
+      }
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(bodyPayload)
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.success || !data.user) {
+          showNotice(errorMsg, data.error || 'No se pudo completar la operación.');
+          return;
+        }
+
+        try {
+          localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(data.user));
+        } catch {}
+
+        window.location.href = '/index.html';
+      } catch (err) {
+        showNotice(errorMsg, 'Error de conexión con el servidor. Inténtalo nuevamente.');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerText = originalLabel;
+        }
+      }
     });
 
-    // Quick demo buttons click
-    document.querySelectorAll('.btn-demo-quick').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const email = btn.getAttribute('data-demo-email') || 'vip@enrachas.com';
-        const name = btn.getAttribute('data-demo-name') || 'Trader VIP';
-        const plan = btn.getAttribute('data-demo-plan') || 'VIP';
+    // Flujo de Recuperación de Contraseña (Paso 1: Solicitar código -> Paso 2: Restablecer)
+    recoveryForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showNotice(recoveryErrorMsg, '');
 
-        authenticateAndEnter(email, name, plan);
-      });
+      const email = recoveryEmailInput?.value.trim().toLowerCase() || '';
+      if (!email) {
+        showNotice(recoveryErrorMsg, 'Ingresa tu correo electrónico registrado.');
+        return;
+      }
+
+      const originalLabel = recoverySubmitBtn ? recoverySubmitBtn.innerText : '';
+      if (recoverySubmitBtn) {
+        recoverySubmitBtn.disabled = true;
+        recoverySubmitBtn.innerText = '⏳ Procesando...';
+      }
+
+      try {
+        if (recoveryStep === 1) {
+          const res = await fetch('/api/auth/forgot-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email })
+          });
+          const data = await res.json();
+
+          if (!res.ok || !data.success) {
+            showNotice(recoveryErrorMsg, data.error || 'No se pudo generar el código.');
+            return;
+          }
+
+          recoveryStep = 2;
+          if (recoveryStep2Fields) recoveryStep2Fields.style.display = 'block';
+          if (recoveryCodeInput) recoveryCodeInput.required = true;
+          if (recoveryNewPasswordInput) recoveryNewPasswordInput.required = true;
+          if (recoverySubmitBtn) recoverySubmitBtn.innerText = '🔒 Guardar Nueva Contraseña';
+
+          let infoText = data.message || 'Ingresa el código de 6 dígitos y tu nueva contraseña.';
+          if (data.devCode) {
+            infoText += ` (Código temporal hasta configurar correo SMTP/Resend: ${data.devCode})`;
+          }
+          showNotice(recoveryInfoMsg, infoText);
+        } else {
+          const code = recoveryCodeInput?.value.trim() || '';
+          const newPassword = recoveryNewPasswordInput?.value || '';
+
+          if (code.length !== 6) {
+            showNotice(recoveryErrorMsg, 'Ingresa el código de 6 dígitos.');
+            return;
+          }
+          if (newPassword.length < 6) {
+            showNotice(recoveryErrorMsg, 'La nueva contraseña debe tener al menos 6 caracteres.');
+            return;
+          }
+
+          const res = await fetch('/api/auth/reset-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, code, newPassword })
+          });
+          const data = await res.json();
+
+          if (!res.ok || !data.success) {
+            showNotice(recoveryErrorMsg, data.error || 'No se pudo actualizar la contraseña.');
+            return;
+          }
+
+          setAuthMode('login');
+          const loginEmailEl = document.getElementById('auth-user-email');
+          if (loginEmailEl) loginEmailEl.value = email;
+          showNotice(successMsg, '✅ Contraseña actualizada. Inicia sesión con tu nueva clave.');
+        }
+      } catch (err) {
+        showNotice(recoveryErrorMsg, 'Error de conexión con el servidor. Inténtalo nuevamente.');
+      } finally {
+        if (recoverySubmitBtn) {
+          recoverySubmitBtn.disabled = false;
+          if (recoveryStep === 1) recoverySubmitBtn.innerText = originalLabel;
+          else if (currentMode === 'recovery') recoverySubmitBtn.innerText = '🔒 Guardar Nueva Contraseña';
+        }
+      }
     });
+
+    // Abrir modal automáticamente si viene redirigido con ?auth=login o ?auth=register
+    const urlParams = new URLSearchParams(window.location.search);
+    const authParam = urlParams.get('auth');
+    if (authParam === 'login' || authParam === 'register') {
+      openModal(authParam);
+    }
   </script>
 </body>
 </html>
