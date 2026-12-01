@@ -4,6 +4,7 @@ const url = require('url');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const db = require('./server/db.cjs');
 
 const PORT = process.env.PORT || 3001;
 const APISPORTS_KEY = process.env.APISPORTS_KEY || process.env.VITE_APISPORTS_KEY || 'c3e40bbc2c34eb562bd85e21c0dc68af';
@@ -78,33 +79,6 @@ function getClientIp(req) {
   return req.socket.remoteAddress || '127.0.0.1';
 }
 
-// Persistent Storage Directory
-const DATA_DIR = path.join(__dirname, 'data');
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-
-function readDbFile(filename, defaultVal) {
-  const filePath = path.join(DATA_DIR, filename);
-  try {
-    if (!fs.existsSync(filePath)) {
-      fs.writeFileSync(filePath, JSON.stringify(defaultVal, null, 2), 'utf8');
-      return defaultVal;
-    }
-    const raw = fs.readFileSync(filePath, 'utf8');
-    return JSON.parse(raw);
-  } catch (e) {
-    return defaultVal;
-  }
-}
-
-function writeDbFile(filename, data) {
-  const filePath = path.join(DATA_DIR, filename);
-  try {
-    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
-  } catch (e) {
-    console.error(`Failed to write ${filename}:`, e);
-  }
-}
-
 // Server-Side Centralized Cache for API-Sports
 const serverCache = {};
 const TTL_LIVE_MS = 15 * 1000;
@@ -120,40 +94,6 @@ function checkAndResetDailyLimit() {
     apiCallCountToday = 0;
     lastResetDate = today;
   }
-}
-
-// Active Server Sessions
-const activeSessions = new Map();
-
-function createSession(userId, role = 'VIP', email = 'trader@streaktracker.io') {
-  const sessionId = 'sess_' + crypto.randomBytes(32).toString('hex');
-  const csrfToken = crypto.randomBytes(16).toString('hex');
-  const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000; // 7 days
-
-  activeSessions.set(sessionId, {
-    userId,
-    role,
-    email,
-    expiresAt,
-    csrfToken
-  });
-
-  return { sessionId, csrfToken, expiresAt };
-}
-
-function getSession(sessionId) {
-  if (!sessionId) return null;
-  const session = activeSessions.get(sessionId);
-  if (!session) return null;
-  if (session.expiresAt < Date.now()) {
-    activeSessions.delete(sessionId);
-    return null;
-  }
-  return session;
-}
-
-function invalidateSession(sessionId) {
-  if (sessionId) activeSessions.delete(sessionId);
 }
 
 function parseCookies(cookieHeader) {
@@ -236,27 +176,30 @@ function sendPasswordResetEmail(toEmail, code) {
 }
 
 // Seed default admin account (with password hash) if not present
-const initialUsers = readDbFile('users.json', {});
-if (!initialUsers['admin_root']) {
-  const adminPassword = process.env.ADMIN_INITIAL_PASSWORD || 'EnRachasAdmin2026!';
-  initialUsers['admin_root'] = {
-    id: 'admin_root',
-    email: 'admin@enrachas.com',
-    name: 'Administrador Global',
-    role: 'ADMIN',
-    passwordHash: hashPassword(adminPassword),
-    subscription: {
-      plan: 'VIP',
-      status: 'ACTIVE',
-      startedAt: new Date().toISOString(),
-      expiresAt: null,
-      autoRenew: true,
-      accessLevel: 'ADMIN',
-      paymentGatewayReady: true
-    }
-  };
-  writeDbFile('users.json', initialUsers);
+async function seedAdminAccount() {
+  const existingAdmin = await db.getUserById('admin_root');
+  if (!existingAdmin) {
+    const adminPassword = process.env.ADMIN_INITIAL_PASSWORD || 'EnRachasAdmin2026!';
+    await db.upsertUser({
+      id: 'admin_root',
+      email: 'admin@enrachas.com',
+      name: 'Administrador Global',
+      role: 'ADMIN',
+      passwordHash: hashPassword(adminPassword),
+      subscription: {
+        plan: 'VIP',
+        status: 'ACTIVE',
+        startedAt: new Date().toISOString(),
+        expiresAt: null,
+        autoRenew: true,
+        accessLevel: 'ADMIN',
+        paymentGatewayReady: true
+      }
+    });
+  }
 }
+
+const dbReadyPromise = db.initDatabase(seedAdminAccount);
 
 function forwardToApiSports(pathStr, retries = 2) {
   checkAndResetDailyLimit();
@@ -324,23 +267,26 @@ function parseJsonBody(req) {
 }
 
 // Security Audit Logger (No secrets recorded)
-function logSecurityEvent(eventType, details, ip = '127.0.0.1') {
-  const adminDb = readDbFile('admin.json', { parameters: {}, auditLogs: [] });
-  adminDb.auditLogs = adminDb.auditLogs || [];
-  adminDb.auditLogs.unshift({
-    id: `SEC-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-    timestamp: new Date().toISOString(),
-    adminId: 'security_monitor',
-    actionType: 'CONFIG_UPDATE',
-    targetEntity: eventType,
-    previousValue: ip,
-    newValue: typeof details === 'object' ? JSON.stringify(details) : String(details)
-  });
-  if (adminDb.auditLogs.length > 500) adminDb.auditLogs.pop();
-  writeDbFile('admin.json', adminDb);
+async function logSecurityEvent(eventType, details, ip = '127.0.0.1') {
+  try {
+    const adminDb = await db.readStore('admin', { parameters: {}, auditLogs: [] });
+    adminDb.auditLogs = adminDb.auditLogs || [];
+    adminDb.auditLogs.unshift({
+      id: `SEC-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      timestamp: new Date().toISOString(),
+      adminId: 'security_monitor',
+      actionType: 'CONFIG_UPDATE',
+      targetEntity: eventType,
+      previousValue: ip,
+      newValue: typeof details === 'object' ? JSON.stringify(details) : String(details)
+    });
+    if (adminDb.auditLogs.length > 500) adminDb.auditLogs.pop();
+    await db.writeStore('admin', adminDb);
+  } catch {}
 }
 
 const server = http.createServer(async (req, res) => {
+  await dbReadyPromise;
   const clientIp = getClientIp(req);
   const originHeader = req.headers.origin;
 
@@ -370,16 +316,8 @@ const server = http.createServer(async (req, res) => {
   const cookies = parseCookies(req.headers.cookie);
   const sessionToken = cookies['streaktracker_session'] || (req.headers.authorization ? req.headers.authorization.replace('Bearer ', '') : null);
   
-  // Authenticate Session
-  let authSession = getSession(sessionToken);
-
-  // Bootstrap initial session if user/payment endpoint called without one
-  if (!authSession && (pathname.startsWith('/api/user') || pathname.startsWith('/api/payment'))) {
-    const bootstrap = createSession('usr_default_01', 'VIP', 'trader@streaktracker.io');
-    authSession = getSession(bootstrap.sessionId);
-    const secureFlag = NODE_ENV === 'production' ? '; Secure' : '';
-    res.setHeader('Set-Cookie', `streaktracker_session=${bootstrap.sessionId}; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=604800`);
-  }
+  // Authenticate Session (Persistent via PostgreSQL or local fallback)
+  let authSession = await db.getSession(sessionToken);
 
   // 1. Status & Health
   if (pathname === '/api/status') {
@@ -387,8 +325,8 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify({
       status: 'OPERATIONAL',
       apiStatus: 'ONLINE',
+      database: db.getDatabaseStatus(),
       paymentEnvironment: PAYMENT_ENVIRONMENT,
-      activeSessionsCount: activeSessions.size,
       dailyRequestsCount: apiCallCountToday,
       cachedEntriesCount: Object.keys(serverCache).length,
       timestamp: new Date().toISOString()
@@ -403,8 +341,7 @@ const server = http.createServer(async (req, res) => {
       res.end(JSON.stringify({ authenticated: false }));
       return;
     }
-    const usersDb = readDbFile('users.json', {});
-    const user = usersDb[authSession.userId];
+    const user = await db.getUserById(authSession.userId);
     if (!user) {
       res.writeHead(401, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ authenticated: false }));
@@ -445,8 +382,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const usersDb = readDbFile('users.json', {});
-    const existing = Object.values(usersDb).find(u => String(u.email || '').toLowerCase() === email);
+    const existing = await db.getUserByEmail(email);
     if (existing) {
       res.writeHead(409, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Este correo ya está registrado. Inicia sesión con tu contraseña.' }));
@@ -471,10 +407,9 @@ const server = http.createServer(async (req, res) => {
       }
     };
 
-    usersDb[user.id] = user;
-    writeDbFile('users.json', usersDb);
+    await db.upsertUser(user);
 
-    const { sessionId, csrfToken } = createSession(user.id, user.role, user.email);
+    const { sessionId, csrfToken } = await db.createSession(user.id, user.role, user.email);
     const secureFlag = NODE_ENV === 'production' ? '; Secure' : '';
     res.setHeader('Set-Cookie', `streaktracker_session=${sessionId}; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=604800`);
 
@@ -508,8 +443,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const usersDb = readDbFile('users.json', {});
-    const user = Object.values(usersDb).find(u => String(u.email || '').toLowerCase() === email);
+    const user = await db.getUserByEmail(email);
 
     if (!user || !verifyPassword(password, user.passwordHash)) {
       logSecurityEvent('LOGIN_FAILED', { email }, clientIp);
@@ -518,7 +452,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const { sessionId, csrfToken } = createSession(user.id, user.role, user.email);
+    const { sessionId, csrfToken } = await db.createSession(user.id, user.role, user.email);
     const secureFlag = NODE_ENV === 'production' ? '; Secure' : '';
     res.setHeader('Set-Cookie', `streaktracker_session=${sessionId}; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=604800`);
 
@@ -549,8 +483,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const usersDb = readDbFile('users.json', {});
-    const user = Object.values(usersDb).find(u => String(u.email || '').toLowerCase() === email);
+    const user = await db.getUserByEmail(email);
 
     let emailSent = false;
     let devCode = undefined;
@@ -623,20 +556,18 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const usersDb = readDbFile('users.json', {});
-    const user = Object.values(usersDb).find(u => String(u.email || '').toLowerCase() === email);
+    const user = await db.getUserByEmail(email);
     if (!user) {
       res.writeHead(404, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Cuenta no encontrada.' }));
       return;
     }
 
-    usersDb[user.id] = {
+    await db.upsertUser({
       ...user,
       passwordHash: hashPassword(newPassword),
       updatedAt: new Date().toISOString()
-    };
-    writeDbFile('users.json', usersDb);
+    });
     passwordResetTokens.delete(email);
 
     logSecurityEvent('PASSWORD_RESET_COMPLETED', { userId: user.id }, clientIp);
@@ -650,7 +581,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/api/auth/logout' && req.method === 'POST') {
-    if (sessionToken) invalidateSession(sessionToken);
+    if (sessionToken) await db.invalidateSession(sessionToken);
     const secureFlag = NODE_ENV === 'production' ? '; Secure' : '';
     res.setHeader('Set-Cookie', `streaktracker_session=; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=0`);
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -667,8 +598,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     const authenticatedUserId = authSession.userId;
-    const usersDb = readDbFile('users.json', {});
-    const user = usersDb[authenticatedUserId] || null;
+    const user = await db.getUserById(authenticatedUserId);
 
     if (req.method === 'GET') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -685,16 +615,15 @@ const server = http.createServer(async (req, res) => {
         delete sanitizedUpdate.role;
       }
 
-      usersDb[authenticatedUserId] = { 
-        ...usersDb[authenticatedUserId], 
-        ...sanitizedUpdate, 
+      const updatedUser = await db.upsertUser({
+        ...(user || {}),
+        ...sanitizedUpdate,
         id: authenticatedUserId,
-        updatedAt: new Date().toISOString() 
-      };
-      writeDbFile('users.json', usersDb);
+        updatedAt: new Date().toISOString()
+      });
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: true, user: sanitizeUserForClient(usersDb[authenticatedUserId]) }));
+      res.end(JSON.stringify({ success: true, user: sanitizeUserForClient(updatedUser) }));
       return;
     }
   }
@@ -708,7 +637,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     const authenticatedUserId = authSession.userId;
-    const bankrollDb = readDbFile('bankroll.json', {});
+    const bankrollDb = await db.readStore('bankroll', {});
     const userBankroll = bankrollDb[authenticatedUserId] || { operations: [], config: null };
 
     if (req.method === 'GET') {
@@ -723,7 +652,7 @@ const server = http.createServer(async (req, res) => {
       if (payload.config) userBankroll.config = payload.config;
       userBankroll.updatedAt = new Date().toISOString();
       bankrollDb[authenticatedUserId] = userBankroll;
-      writeDbFile('bankroll.json', bankrollDb);
+      await db.writeStore('bankroll', bankrollDb);
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ success: true, data: userBankroll }));
@@ -787,7 +716,7 @@ const server = http.createServer(async (req, res) => {
       const payload = await parseJsonBody(req);
       const eventId = payload.id || `evt_stripe_${Date.now()}`;
 
-      const processedDb = readDbFile('processed_events.json', []);
+      const processedDb = await db.readStore('processed_events', []);
       if (processedDb.includes(eventId)) {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ received: true, status: 'IDEMPOTENT_DUPLICATE_IGNORED' }));
@@ -802,15 +731,14 @@ const server = http.createServer(async (req, res) => {
       }
 
       processedDb.push(eventId);
-      writeDbFile('processed_events.json', processedDb);
+      await db.writeStore('processed_events', processedDb);
 
       const targetUserId = payload.data?.object?.client_reference_id || 'usr_default_01';
       const targetPlan = payload.data?.object?.metadata?.plan || 'VIP';
 
       if (payload.type === 'checkout.session.completed' || payload.type === 'invoice.paid') {
-        const usersDb = readDbFile('users.json', {});
-        const user = usersDb[targetUserId] || { id: targetUserId, email: 'trader@streaktracker.io' };
-        user.subscription = {
+        const existingUser = (await db.getUserById(targetUserId)) || { id: targetUserId, email: 'trader@streaktracker.io' };
+        existingUser.subscription = {
           plan: targetPlan,
           status: 'ACTIVE',
           startedAt: new Date().toISOString(),
@@ -820,9 +748,8 @@ const server = http.createServer(async (req, res) => {
           providerReferenceId: payload.data?.object?.subscription || `sub_stripe_${Date.now()}`,
           paymentGatewayReady: true
         };
-        user.role = targetPlan;
-        usersDb[targetUserId] = user;
-        writeDbFile('users.json', usersDb);
+        existingUser.role = targetPlan;
+        await db.upsertUser(existingUser);
       }
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -837,7 +764,7 @@ const server = http.createServer(async (req, res) => {
       const payload = await parseJsonBody(req);
       const eventId = payload.id ? String(payload.id) : `evt_mp_${Date.now()}`;
 
-      const processedDb = readDbFile('processed_events.json', []);
+      const processedDb = await db.readStore('processed_events', []);
       if (processedDb.includes(eventId)) {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ received: true, status: 'IDEMPOTENT_DUPLICATE_IGNORED' }));
@@ -845,7 +772,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       processedDb.push(eventId);
-      writeDbFile('processed_events.json', processedDb);
+      await db.writeStore('processed_events', processedDb);
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ received: true, eventId, environment: PAYMENT_ENVIRONMENT }));
@@ -855,14 +782,14 @@ const server = http.createServer(async (req, res) => {
 
   // 8. Immutable Signal Ledger Server Endpoints
   if (pathname === '/api/signals/ledger') {
-    const ledgerDb = readDbFile('ledger.json', []);
+    const ledgerDb = await db.readStore('ledger', []);
     if (req.method === 'GET') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ success: true, ledger: ledgerDb }));
       return;
     }
     if (req.method === 'POST') {
-      if (!authSession || (authSession.role !== 'ADMIN' && authSession.userId !== 'usr_default_01')) {
+      if (!authSession || authSession.role !== 'ADMIN') {
         res.writeHead(403, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: 'Forbidden: Permisos administrativos requeridos para asentar ledger' }));
         return;
@@ -870,7 +797,7 @@ const server = http.createServer(async (req, res) => {
 
       const payload = await parseJsonBody(req);
       if (Array.isArray(payload.ledger)) {
-        writeDbFile('ledger.json', payload.ledger);
+        await db.writeStore('ledger', payload.ledger);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: true, count: payload.ledger.length }));
         return;
@@ -893,8 +820,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const usersDb = readDbFile('users.json', {});
-    const currentUserRecord = usersDb[authSession.userId];
+    const currentUserRecord = await db.getUserById(authSession.userId);
     const isServerAdmin = currentUserRecord && currentUserRecord.role === 'ADMIN';
 
     if (!isServerAdmin) {
@@ -907,7 +833,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const adminDb = readDbFile('admin.json', { parameters: {}, auditLogs: [] });
+    const adminDb = await db.readStore('admin', { parameters: {}, auditLogs: [] });
     if (req.method === 'GET') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ success: true, data: adminDb }));
@@ -918,7 +844,7 @@ const server = http.createServer(async (req, res) => {
       const payload = await parseJsonBody(req);
       if (payload.parameters) adminDb.parameters = payload.parameters;
       if (payload.auditLogs) adminDb.auditLogs = payload.auditLogs;
-      writeDbFile('admin.json', adminDb);
+      await db.writeStore('admin', adminDb);
 
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ success: true, data: adminDb }));
