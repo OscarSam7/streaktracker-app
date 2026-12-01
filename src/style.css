@@ -3460,6 +3460,61 @@ button[id^="close-"]:hover,
   padding: 0;
 }
 
+/* Mode: Single-card Rotating Banner (every 5 seconds) */
+.opps-carousel-viewport.is-banner-mode {
+  max-height: none;
+  overflow: visible;
+  mask-image: none;
+  -webkit-mask-image: none;
+  padding: 0.25rem 0 0.1rem;
+}
+
+.opp-banner-progress {
+  display: none;
+  width: 100%;
+  height: 3px;
+  background: rgba(56, 189, 248, 0.15);
+  border-radius: 9999px;
+  overflow: hidden;
+  margin-bottom: 0.65rem;
+}
+
+.opps-carousel-viewport.is-banner-mode .opp-banner-progress {
+  display: block;
+}
+
+.opp-banner-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #38bdf8, #34d399);
+  border-radius: 9999px;
+  transition: width 0.1s linear;
+}
+
+.opps-carousel-viewport.is-banner-mode .opps-grid-track {
+  display: block;
+  width: 100%;
+}
+
+.opps-carousel-viewport.is-banner-mode .opps-grid-track > :not(.opp-banner-active) {
+  display: none !important;
+}
+
+.opps-carousel-viewport.is-banner-mode .opps-grid-track > .opp-banner-active {
+  animation: oppBannerFadeIn 0.35s ease-out;
+}
+
+@keyframes oppBannerFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* Track inside viewport */
 .opps-grid-track {
   display: grid;

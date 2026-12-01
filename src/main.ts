@@ -8699,7 +8699,10 @@ let oppCarouselAnimFrame: number | null = null;
 let oppCarouselPaused = false;
 let oppCarouselUserInteracting = false;
 let oppCarouselResumeTimer: number | null = null;
-let oppViewMode: 'carousel' | 'grid' = 'carousel';
+let oppViewMode: 'banner' | 'carousel' | 'grid' = 'carousel';
+let oppBannerIndex = 0;
+let oppBannerElapsedMs = 0;
+const OPP_BANNER_INTERVAL_MS = 5000;
 
 function setupOpportunitiesVerticalCarousel() {
   const viewport = document.getElementById('opportunities-carousel-viewport') as HTMLElement;
@@ -8707,48 +8710,118 @@ function setupOpportunitiesVerticalCarousel() {
   const btnPause = document.getElementById('btn-opp-carousel-pause') as HTMLButtonElement;
   const btnUp = document.getElementById('btn-opp-carousel-up') as HTMLButtonElement;
   const btnDown = document.getElementById('btn-opp-carousel-down') as HTMLButtonElement;
+  const btnViewBanner = document.getElementById('btn-opp-view-banner') as HTMLButtonElement;
   const btnViewCarousel = document.getElementById('btn-opp-view-carousel') as HTMLButtonElement;
   const btnViewGrid = document.getElementById('btn-opp-view-grid') as HTMLButtonElement;
   const pauseIcon = document.getElementById('opp-pause-icon') as HTMLElement;
   const controlsGroup = document.getElementById('opps-carousel-controls') as HTMLElement;
   const speedBadge = document.querySelector('.opp-carousel-speed-badge') as HTMLElement;
+  const progressFill = document.getElementById('opp-banner-progress-fill') as HTMLElement;
 
   if (!viewport || !track) return;
 
+  const getTrackCards = (): HTMLElement[] =>
+    Array.from(track.children).filter((el): el is HTMLElement => el instanceof HTMLElement);
+
+  const updateStatusBadge = () => {
+    if (!speedBadge) return;
+    if (oppViewMode === 'banner') {
+      const total = getTrackCards().length;
+      const currentNum = total > 0 ? (oppBannerIndex % total) + 1 : 0;
+      if (oppCarouselPaused) {
+        speedBadge.innerHTML = `<span style="color:#eab308; font-weight:800;">⏸️ Pausado${total > 0 ? ` · ${currentNum}/${total}` : ''}</span>`;
+      } else {
+        speedBadge.innerHTML = `<span class="opp-pulse-live-dot"></span> Banner ${total > 0 ? `${currentNum}/${total}` : '0/0'} · 5s`;
+      }
+    } else if (oppViewMode === 'carousel') {
+      speedBadge.innerHTML = oppCarouselPaused
+        ? '<span style="color:#eab308; font-weight:800;">⏸️ Pausado</span>'
+        : '<span class="opp-pulse-live-dot"></span> Auto-Scroll Activo';
+    }
+  };
+
+  const applyBannerSlide = (resetTimer = false) => {
+    const cards = getTrackCards();
+    if (cards.length === 0) {
+      oppBannerIndex = 0;
+      oppBannerElapsedMs = 0;
+      if (progressFill) progressFill.style.width = '0%';
+      updateStatusBadge();
+      return;
+    }
+
+    if (oppBannerIndex >= cards.length || oppBannerIndex < 0) {
+      oppBannerIndex = 0;
+    }
+
+    cards.forEach((card, idx) => {
+      if (idx === oppBannerIndex) {
+        card.classList.add('opp-banner-active');
+      } else {
+        card.classList.remove('opp-banner-active');
+      }
+    });
+
+    if (resetTimer) {
+      oppBannerElapsedMs = 0;
+      if (progressFill) progressFill.style.width = '0%';
+    }
+    updateStatusBadge();
+  };
+
+  // Observar re-renderizados de #opportunities-grid (filtros, recargas en vivo) para mantener activo el banner
+  const trackObserver = new MutationObserver(() => {
+    if (oppViewMode === 'banner') {
+      applyBannerSlide(false);
+    }
+  });
+  trackObserver.observe(track, { childList: true });
+
   // Restaurar modo de vista guardado
-  const savedMode = localStorage.getItem('enrachas_opp_view_mode') as 'carousel' | 'grid' | null;
-  if (savedMode && (savedMode === 'carousel' || savedMode === 'grid')) {
+  const savedMode = localStorage.getItem('enrachas_opp_view_mode') as 'banner' | 'carousel' | 'grid' | null;
+  if (savedMode && (savedMode === 'banner' || savedMode === 'carousel' || savedMode === 'grid')) {
     oppViewMode = savedMode;
   }
 
-  const setViewMode = (mode: 'carousel' | 'grid') => {
+  const setViewMode = (mode: 'banner' | 'carousel' | 'grid') => {
     oppViewMode = mode;
     try {
       localStorage.setItem('enrachas_opp_view_mode', mode);
     } catch {}
 
-    if (mode === 'carousel') {
+    viewport.classList.remove('is-banner-mode', 'is-carousel-mode', 'is-grid-mode');
+    btnViewBanner?.classList.remove('active');
+    btnViewCarousel?.classList.remove('active');
+    btnViewGrid?.classList.remove('active');
+
+    if (mode === 'banner') {
+      viewport.classList.add('is-banner-mode');
+      btnViewBanner?.classList.add('active');
+      if (controlsGroup) controlsGroup.style.display = 'flex';
+      oppCarouselPaused = false;
+      oppCarouselUserInteracting = false;
+      if (pauseIcon) pauseIcon.textContent = '⏸️';
+      oppBannerIndex = 0;
+      applyBannerSlide(true);
+    } else if (mode === 'carousel') {
       viewport.classList.add('is-carousel-mode');
-      viewport.classList.remove('is-grid-mode');
       btnViewCarousel?.classList.add('active');
-      btnViewGrid?.classList.remove('active');
       if (controlsGroup) controlsGroup.style.display = 'flex';
       oppCarouselPaused = false;
       if (pauseIcon) pauseIcon.textContent = '⏸️';
-      if (speedBadge) {
-        speedBadge.innerHTML = '<span class="opp-pulse-live-dot"></span> Auto-Scroll Activo';
-      }
+      getTrackCards().forEach(c => c.classList.remove('opp-banner-active'));
+      updateStatusBadge();
     } else {
-      viewport.classList.remove('is-carousel-mode');
       viewport.classList.add('is-grid-mode');
-      btnViewCarousel?.classList.remove('active');
       btnViewGrid?.classList.add('active');
       if (controlsGroup) controlsGroup.style.display = 'none';
+      getTrackCards().forEach(c => c.classList.remove('opp-banner-active'));
     }
   };
 
   setViewMode(oppViewMode);
 
+  btnViewBanner?.addEventListener('click', () => setViewMode('banner'));
   btnViewCarousel?.addEventListener('click', () => setViewMode('carousel'));
   btnViewGrid?.addEventListener('click', () => setViewMode('grid'));
 
@@ -8757,11 +8830,7 @@ function setupOpportunitiesVerticalCarousel() {
     if (pauseIcon) {
       pauseIcon.textContent = oppCarouselPaused ? '▶️' : '⏸️';
     }
-    if (speedBadge) {
-      speedBadge.innerHTML = oppCarouselPaused
-        ? '<span style="color:#eab308; font-weight:800;">⏸️ Pausado</span>'
-        : '<span class="opp-pulse-live-dot"></span> Auto-Scroll Activo';
-    }
+    updateStatusBadge();
   });
 
   const pauseTemporarily = (ms = 3500) => {
@@ -8774,12 +8843,28 @@ function setupOpportunitiesVerticalCarousel() {
 
   btnUp?.addEventListener('click', (e) => {
     e.preventDefault();
+    if (oppViewMode === 'banner') {
+      const cards = getTrackCards();
+      if (cards.length > 0) {
+        oppBannerIndex = (oppBannerIndex - 1 + cards.length) % cards.length;
+        applyBannerSlide(true);
+      }
+      return;
+    }
     pauseTemporarily(4000);
     viewport.scrollBy({ top: -200, behavior: 'smooth' });
   });
 
   btnDown?.addEventListener('click', (e) => {
     e.preventDefault();
+    if (oppViewMode === 'banner') {
+      const cards = getTrackCards();
+      if (cards.length > 0) {
+        oppBannerIndex = (oppBannerIndex + 1) % cards.length;
+        applyBannerSlide(true);
+      }
+      return;
+    }
     pauseTemporarily(4000);
     viewport.scrollBy({ top: 200, behavior: 'smooth' });
   });
@@ -8803,7 +8888,9 @@ function setupOpportunitiesVerticalCarousel() {
   }, { passive: true });
 
   viewport.addEventListener('wheel', () => {
-    pauseTemporarily(3000);
+    if (oppViewMode === 'carousel') {
+      pauseTemporarily(3000);
+    }
   }, { passive: true });
 
   let lastTimestamp = 0;
@@ -8814,7 +8901,21 @@ function setupOpportunitiesVerticalCarousel() {
     const delta = Math.min((timestamp - lastTimestamp) / 1000, 0.1);
     lastTimestamp = timestamp;
 
-    if (oppViewMode === 'carousel' && !oppCarouselPaused && !oppCarouselUserInteracting) {
+    if (oppViewMode === 'banner') {
+      const cards = getTrackCards();
+      if (cards.length > 1 && !oppCarouselPaused && !oppCarouselUserInteracting) {
+        oppBannerElapsedMs += delta * 1000;
+        if (progressFill) {
+          progressFill.style.width = `${Math.min(100, (oppBannerElapsedMs / OPP_BANNER_INTERVAL_MS) * 100)}%`;
+        }
+        if (oppBannerElapsedMs >= OPP_BANNER_INTERVAL_MS) {
+          oppBannerIndex = (oppBannerIndex + 1) % cards.length;
+          applyBannerSlide(true);
+        }
+      } else if (cards.length <= 1 && progressFill) {
+        progressFill.style.width = '100%';
+      }
+    } else if (oppViewMode === 'carousel' && !oppCarouselPaused && !oppCarouselUserInteracting) {
       const maxScroll = viewport.scrollHeight - viewport.clientHeight;
       if (maxScroll > 15) {
         viewport.scrollTop += speedPixelsPerSecond * delta;

@@ -2699,8 +2699,11 @@
         <!-- Opportunities Vertical Carousel Toolbar & Controls -->
         <div class="opps-carousel-toolbar">
           <div class="opps-view-mode-toggle">
+            <button type="button" id="btn-opp-view-banner" class="opp-toolbar-btn" title="Modo Banner Rotativo (cada 5 segundos)">
+              <span class="toolbar-icon">🎞️</span> Banner (5s)
+            </button>
             <button type="button" id="btn-opp-view-carousel" class="opp-toolbar-btn active" title="Modo Carrusel Vertical Automático">
-              <span class="toolbar-icon">📜</span> Carrusel Vertical
+              <span class="toolbar-icon">📜</span> Carrusel
             </button>
             <button type="button" id="btn-opp-view-grid" class="opp-toolbar-btn" title="Modo Cuadrícula Completa">
               <span class="toolbar-icon">⊞</span> Grilla
@@ -2715,17 +2718,20 @@
             <button type="button" id="btn-opp-carousel-pause" class="opp-ctrl-btn" title="Pausar / Reanudar Movimiento">
               <span id="opp-pause-icon">⏸️</span>
             </button>
-            <button type="button" id="btn-opp-carousel-up" class="opp-ctrl-btn" title="Subir (Anterior)">
+            <button type="button" id="btn-opp-carousel-up" class="opp-ctrl-btn" title="Anterior">
               ▲
             </button>
-            <button type="button" id="btn-opp-carousel-down" class="opp-ctrl-btn" title="Bajar (Siguiente)">
+            <button type="button" id="btn-opp-carousel-down" class="opp-ctrl-btn" title="Siguiente">
               ▼
             </button>
           </div>
         </div>
 
-        <!-- Opportunities Cards Viewport Container (Vertical Upward Carousel) -->
+        <!-- Opportunities Cards Viewport Container (Banner 5s / Vertical Carousel / Grid) -->
         <div id="opportunities-carousel-viewport" class="opps-carousel-viewport is-carousel-mode">
+          <div id="opp-banner-progress" class="opp-banner-progress" aria-hidden="true">
+            <div id="opp-banner-progress-fill" class="opp-banner-progress-fill"></div>
+          </div>
           <div id="opportunities-grid" class="opps-grid-track">
             <!-- Injected via JS -->
           </div>
