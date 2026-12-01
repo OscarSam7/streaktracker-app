@@ -499,7 +499,7 @@ function getValidUpcomingMatches(lid: number): any[] {
 }
 
 function renderDashboard(liveMatches: any[] = state.liveMatches) {
-  dashboard.innerHTML = '';
+  const dashboardFrag = document.createDocumentFragment();
   const lang = t();
   
   let countOrange = 0;
@@ -1054,8 +1054,12 @@ function renderDashboard(liveMatches: any[] = state.liveMatches) {
       }
     });
 
-    dashboard.appendChild(card);
+    dashboardFrag.appendChild(card);
   });
+
+  if (filteredLeagues.length > 0) {
+    dashboard.replaceChildren(dashboardFrag);
+  }
 
   // Render Opportunities Center Ranking
   renderOpportunitiesCenter(liveMatches);
