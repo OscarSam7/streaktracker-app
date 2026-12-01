@@ -6565,13 +6565,6 @@ function setupAcademyModule() {
   if (closeAcademyModal) closeAcademyModal.addEventListener('click', () => academyModal.close());
 }
 
-
-// Boot
-run();
-
-
-
-
 // ---------------------------------------------------------
 // DAILY JOURNAL & STREAK AUDIT REPORT MODULE
 // ---------------------------------------------------------
@@ -8845,6 +8838,9 @@ function setupOpportunitiesVerticalCarousel() {
   if (oppCarouselAnimFrame) cancelAnimationFrame(oppCarouselAnimFrame);
   oppCarouselAnimFrame = requestAnimationFrame(tick);
 }
+
+// Boot (must execute after all module-level state declarations)
+run();
 
 
 
