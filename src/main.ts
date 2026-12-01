@@ -227,6 +227,7 @@ async function run() {
   }
   
   setupLanguageSelector();
+  setupThemeSelector();
   setupSearchAndFilters();
   setupTelegramModal();
   setupLeagueModal();
@@ -7860,6 +7861,8 @@ function setupVipSelectPicker() {
       titleText = '🛡️ Nivel Mínimo de Señal (Admin)';
     } else if (selectEl.id === 'lang-select') {
       titleText = '🌐 Idioma del Sistema';
+    } else if (selectEl.id === 'theme-select') {
+      titleText = '🎨 Tema Visual';
     } else if (selectEl.id === 'plan-select') {
       titleText = '👑 Plan de Suscripción';
     }
@@ -8960,6 +8963,76 @@ function setupOpportunitiesVerticalCarousel() {
 
   if (oppCarouselAnimFrame) cancelAnimationFrame(oppCarouselAnimFrame);
   oppCarouselAnimFrame = requestAnimationFrame(tick);
+}
+
+// ---------------------------------------------------------
+// MULTI-THEME SELECTOR (Oscuro, Azul Marino, Rojo Negro, Claro)
+// ---------------------------------------------------------
+
+type AppThemeId = 'default' | 'navy' | 'red-black' | 'light';
+const STORAGE_KEY_THEME = 'enrachas_theme_v1';
+
+const THEME_META: Record<AppThemeId, { label: string; metaColor: string }> = {
+  default: { label: '🌙 Oscuro', metaColor: '#050914' },
+  navy: { label: '🌊 Azul Marino', metaColor: '#061530' },
+  'red-black': { label: '🔴 Rojo Negro', metaColor: '#070506' },
+  light: { label: '☀️ Claro', metaColor: '#f1f5f9' }
+};
+
+function applyTheme(themeId: AppThemeId) {
+  const safeTheme: AppThemeId = THEME_META[themeId] ? themeId : 'default';
+  if (safeTheme === 'default') {
+    document.documentElement.removeAttribute('data-theme');
+  } else {
+    document.documentElement.setAttribute('data-theme', safeTheme);
+  }
+
+  try {
+    localStorage.setItem(STORAGE_KEY_THEME, safeTheme);
+  } catch {}
+
+  const themeSelect = document.getElementById('theme-select') as HTMLSelectElement | null;
+  if (themeSelect && themeSelect.value !== safeTheme) {
+    themeSelect.value = safeTheme;
+  }
+
+  const lblCurrentTheme = document.getElementById('lbl-current-theme');
+  if (lblCurrentTheme) {
+    lblCurrentTheme.textContent = THEME_META[safeTheme].label;
+  }
+
+  const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+  if (metaThemeColor) {
+    metaThemeColor.setAttribute('content', THEME_META[safeTheme].metaColor);
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-vip-theme]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.vipTheme === safeTheme);
+  });
+}
+
+function setupThemeSelector() {
+  let saved: AppThemeId = 'default';
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_THEME) as AppThemeId | null;
+    if (raw && THEME_META[raw]) saved = raw;
+  } catch {}
+
+  applyTheme(saved);
+
+  const themeSelect = document.getElementById('theme-select') as HTMLSelectElement | null;
+  if (themeSelect) {
+    themeSelect.addEventListener('change', () => {
+      applyTheme(themeSelect.value as AppThemeId);
+    });
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-vip-theme]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const selected = (btn.dataset.vipTheme || 'default') as AppThemeId;
+      applyTheme(selected);
+    });
+  });
 }
 
 // Boot (must execute after all module-level state declarations)

@@ -56,6 +56,18 @@
               <span class="vip-trigger-chevron">▾</span>
             </button>
           </div>
+          <div class="theme-selector-box">
+            <select id="theme-select" class="lang-select" style="display: none !important;">
+              <option value="default" selected>🌙 Oscuro</option>
+              <option value="navy">🌊 Azul Marino</option>
+              <option value="red-black">🔴 Rojo Negro</option>
+              <option value="light">☀️ Claro</option>
+            </select>
+            <button type="button" id="trigger-theme-select" class="vip-custom-select-trigger vip-holo-trigger" data-select-target="theme-select" title="Seleccionar Tema Visual">
+              <span class="vip-trigger-label" id="lbl-current-theme">🌙 Oscuro</span>
+              <span class="vip-trigger-chevron">▾</span>
+            </button>
+          </div>
           <div class="plan-selector-box">
             <label for="plan-select" id="plan-label" class="plan-selector-label" style="display: none;">Plan:</label>
             <select id="plan-select" class="plan-select" style="display: none !important;">
@@ -2377,7 +2389,7 @@
               <button type="button" class="vip-sector-pill active" data-sector="all">🌟 Todos <span class="vip-pill-count">(8)</span></button>
               <button type="button" class="vip-sector-pill" data-sector="banca">💼 Banca & Capital <span class="vip-pill-count">(4)</span></button>
               <button type="button" class="vip-sector-pill" data-sector="simulacion">📈 Simulación & Análisis <span class="vip-pill-count">(1)</span></button>
-              <button type="button" class="vip-sector-pill" data-sector="cuenta">⚙️ Cuenta & Sistema <span class="vip-pill-count">(3)</span></button>
+              <button type="button" class="vip-sector-pill" data-sector="cuenta">⚙️ Cuenta & Sistema <span class="vip-pill-count">(4)</span></button>
             </div>
           </div>
 
@@ -2410,6 +2422,36 @@
                 <button type="button" class="vip-lang-btn" data-vip-lang="gn">
                   <span class="vip-lang-flag">🇵🇾</span>
                   <span class="vip-lang-name">Guaraní</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 1B. Temas Visuales -->
+            <div class="vip-card" data-sector="cuenta" data-keywords="tema temas color colores claro oscuro rojo negro azul marino apariencia estilo visual">
+              <div class="vip-card-header">
+                <div class="vip-card-icon-box icon-cyan">🎨</div>
+                <div class="vip-card-header-meta">
+                  <span class="vip-card-badge badge-cuenta">⚙️ Cuenta & Sistema</span>
+                  <h3 class="vip-card-title">Temas Visuales</h3>
+                </div>
+              </div>
+              <p class="vip-card-desc">Personaliza la apariencia del panel con un solo toque: Claro, Rojo Negro, Azul Marino o el Oscuro original.</p>
+              <div class="vip-lang-grid vip-theme-grid" id="vip-theme-selector-grid">
+                <button type="button" class="vip-lang-btn vip-theme-btn active" data-vip-theme="default">
+                  <span class="theme-swatch swatch-default"></span>
+                  <span class="vip-lang-name">Oscuro</span>
+                </button>
+                <button type="button" class="vip-lang-btn vip-theme-btn" data-vip-theme="navy">
+                  <span class="theme-swatch swatch-navy"></span>
+                  <span class="vip-lang-name">Azul Marino</span>
+                </button>
+                <button type="button" class="vip-lang-btn vip-theme-btn" data-vip-theme="red-black">
+                  <span class="theme-swatch swatch-red-black"></span>
+                  <span class="vip-lang-name">Rojo Negro</span>
+                </button>
+                <button type="button" class="vip-lang-btn vip-theme-btn" data-vip-theme="light">
+                  <span class="theme-swatch swatch-light"></span>
+                  <span class="vip-lang-name">Claro</span>
                 </button>
               </div>
             </div>

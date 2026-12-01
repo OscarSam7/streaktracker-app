@@ -5310,6 +5310,253 @@ input[type="date"][data-vip-date-upgraded="true"] {
   opacity: 0 !important;
 }
 
+/* =========================================================================
+   MULTI-THEME SYSTEM: OSCURO (default), AZUL MARINO (navy), ROJO NEGRO (red-black), CLARO (light)
+   ========================================================================= */
+
+.theme-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.swatch-default {
+  background: linear-gradient(135deg, #050914 45%, #38bdf8 100%);
+}
+
+.swatch-navy {
+  background: linear-gradient(135deg, #0a1f44 40%, #1d4ed8 75%, #38bdf8 100%);
+}
+
+.swatch-red-black {
+  background: linear-gradient(135deg, #080709 45%, #dc2626 80%, #ef4444 100%);
+}
+
+.swatch-light {
+  background: linear-gradient(135deg, #ffffff 45%, #e2e8f0 75%, #0284c7 100%);
+  border-color: rgba(15, 23, 42, 0.3);
+}
+
+/* ---------- 1. TEMA AZUL MARINO (Actual combinado con Azul Marino profundo) ---------- */
+[data-theme="navy"] {
+  --bg-dark: #061530;
+  --bg-deep: #040d21;
+  --bg-surface: #0b224a;
+  --bg-card: linear-gradient(145deg, rgba(12, 34, 74, 0.88) 0%, rgba(6, 19, 44, 0.94) 100%);
+  --bg-card-hover: linear-gradient(145deg, rgba(18, 46, 98, 0.94) 0%, rgba(9, 27, 62, 0.98) 100%);
+  --bg-card-accent: linear-gradient(135deg, rgba(37, 99, 235, 0.22) 0%, rgba(14, 165, 233, 0.14) 100%);
+  --text-main: #f0f7ff;
+  --text-muted: #93c5fd;
+  --text-dim: #60a5fa;
+  --text-accent: #38bdf8;
+  --cyan-primary: #3b82f6;
+  --cyan-glow: 0 0 24px rgba(59, 130, 246, 0.5);
+  --border-glass: rgba(96, 165, 250, 0.28);
+  --border-glass-bright: rgba(96, 165, 250, 0.52);
+  --glow: 0 0 26px rgba(37, 99, 235, 0.36);
+}
+
+[data-theme="navy"] body {
+  background-color: #061530;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(29, 78, 216, 0.32) 0%, transparent 48%),
+    radial-gradient(circle at 88% 12%, rgba(14, 165, 233, 0.22) 0%, transparent 45%),
+    radial-gradient(circle at 50% 88%, rgba(30, 64, 175, 0.24) 0%, transparent 55%),
+    linear-gradient(to right, rgba(96, 165, 250, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(96, 165, 250, 0.04) 1px, transparent 1px);
+}
+
+[data-theme="navy"] .sports-top-bar,
+[data-theme="navy"] .sports-bottom-nav,
+[data-theme="navy"] .filter-bar,
+[data-theme="navy"] .opportunities-section {
+  background: linear-gradient(145deg, rgba(10, 28, 64, 0.92) 0%, rgba(5, 16, 38, 0.96) 100%) !important;
+  border-color: rgba(96, 165, 250, 0.28) !important;
+}
+
+[data-theme="navy"] .streak-item {
+  background: rgba(6, 18, 42, 0.72);
+  border-color: rgba(96, 165, 250, 0.18);
+}
+
+/* ---------- 2. TEMA ROJO NEGRO (Obsidian Black + Crimson Red) ---------- */
+[data-theme="red-black"] {
+  --bg-dark: #070506;
+  --bg-deep: #020203;
+  --bg-surface: #14080b;
+  --bg-card: linear-gradient(145deg, rgba(24, 9, 12, 0.90) 0%, rgba(9, 5, 7, 0.96) 100%);
+  --bg-card-hover: linear-gradient(145deg, rgba(38, 12, 17, 0.95) 0%, rgba(15, 7, 9, 0.98) 100%);
+  --bg-card-accent: linear-gradient(135deg, rgba(220, 38, 38, 0.22) 0%, rgba(153, 27, 27, 0.14) 100%);
+  --text-main: #fff5f5;
+  --text-muted: #d6a3a8;
+  --text-dim: #9f6068;
+  --text-accent: #f87171;
+  --cyan-primary: #ef4444;
+  --cyan-glow: 0 0 24px rgba(239, 68, 68, 0.5);
+  --border-glass: rgba(239, 68, 68, 0.28);
+  --border-glass-bright: rgba(248, 113, 113, 0.55);
+  --glow: 0 0 26px rgba(220, 38, 38, 0.35);
+}
+
+[data-theme="red-black"] body {
+  background-color: #070506;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(220, 38, 38, 0.24) 0%, transparent 46%),
+    radial-gradient(circle at 88% 12%, rgba(153, 27, 27, 0.22) 0%, transparent 44%),
+    radial-gradient(circle at 50% 88%, rgba(127, 29, 29, 0.16) 0%, transparent 52%),
+    linear-gradient(to right, rgba(239, 68, 68, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(239, 68, 68, 0.035) 1px, transparent 1px);
+}
+
+[data-theme="red-black"] .sports-top-bar,
+[data-theme="red-black"] .sports-bottom-nav,
+[data-theme="red-black"] .filter-bar,
+[data-theme="red-black"] .opportunities-section,
+[data-theme="red-black"] dialog {
+  background: linear-gradient(145deg, rgba(22, 8, 11, 0.94) 0%, rgba(8, 4, 6, 0.98) 100%) !important;
+  border-color: rgba(239, 68, 68, 0.32) !important;
+}
+
+[data-theme="red-black"] .streak-item {
+  background: rgba(12, 5, 7, 0.78);
+  border-color: rgba(239, 68, 68, 0.2);
+}
+
+[data-theme="red-black"] .filter-pill.active,
+[data-theme="red-black"] .opp-toolbar-btn.active,
+[data-theme="red-black"] .vip-lang-btn.active {
+  background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important;
+  border-color: #f87171 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.45) !important;
+}
+
+[data-theme="red-black"] .opp-ctrl-btn,
+[data-theme="red-black"] .vip-custom-select-trigger {
+  border-color: rgba(239, 68, 68, 0.42) !important;
+}
+
+[data-theme="red-black"] .opp-banner-progress-fill {
+  background: linear-gradient(90deg, #dc2626, #f87171);
+}
+
+/* ---------- 3. TEMA CLARO (Light Professional High-Contrast) ---------- */
+[data-theme="light"] {
+  --bg-dark: #f1f5f9;
+  --bg-deep: #e2e8f0;
+  --bg-surface: #ffffff;
+  --bg-card: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+  --bg-card-hover: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+  --bg-card-accent: linear-gradient(135deg, rgba(2, 132, 199, 0.08) 0%, rgba(56, 189, 248, 0.06) 100%);
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --text-dim: #64748b;
+  --text-accent: #0284c7;
+  --cyan-primary: #0284c7;
+  --cyan-glow: 0 4px 14px rgba(2, 132, 199, 0.25);
+  --border-glass: rgba(15, 23, 42, 0.12);
+  --border-glass-bright: rgba(2, 132, 199, 0.42);
+  --border-specular: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glow: 0 8px 22px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] body {
+  background-color: #f1f5f9;
+  color: #0f172a;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(14, 165, 233, 0.10) 0%, transparent 45%),
+    radial-gradient(circle at 88% 12%, rgba(99, 102, 241, 0.08) 0%, transparent 42%),
+    linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+}
+
+[data-theme="light"] .sports-top-bar,
+[data-theme="light"] .sports-bottom-nav,
+[data-theme="light"] .filter-bar,
+[data-theme="light"] .opportunities-section,
+[data-theme="light"] .glass-card,
+[data-theme="light"] .vip-card,
+[data-theme="light"] dialog,
+[data-theme="light"] .opps-carousel-toolbar,
+[data-theme="light"] .sports-tools-strip {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.13) !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.07) !important;
+}
+
+[data-theme="light"] .streak-item,
+[data-theme="light"] .opp-card,
+[data-theme="light"] .sports-user-badge,
+[data-theme="light"] .vip-custom-select-trigger,
+[data-theme="light"] .sports-btn-icon,
+[data-theme="light"] .filter-pill,
+[data-theme="light"] .opp-toolbar-btn,
+[data-theme="light"] .vip-lang-btn,
+[data-theme="light"] .vip-sector-pill,
+[data-theme="light"] .search-input,
+[data-theme="light"] input[type="text"],
+[data-theme="light"] input[type="search"] {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
+}
+
+[data-theme="light"] .filter-pill.active,
+[data-theme="light"] .opp-toolbar-btn.active,
+[data-theme="light"] .vip-lang-btn.active,
+[data-theme="light"] .vip-sector-pill.active {
+  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%) !important;
+  color: #ffffff !important;
+  border-color: #0284c7 !important;
+}
+
+[data-theme="light"] .brand-title-text,
+[data-theme="light"] #header-user-name,
+[data-theme="light"] #tracker-filter-title,
+[data-theme="light"] .section-title,
+[data-theme="light"] .vip-card-title,
+[data-theme="light"] .glass-card h3,
+[data-theme="light"] .glass-card strong,
+[data-theme="light"] .opp-card h3,
+[data-theme="light"] .opp-card strong {
+  color: #0f172a !important;
+}
+
+[data-theme="light"] .vip-card-desc,
+[data-theme="light"] .sports-bottom-nav-item,
+[data-theme="light"] .indicators-header-label {
+  color: #475569 !important;
+}
+
+[data-theme="light"] .streak-value {
+  background: rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+}
+
+[data-theme="light"] .streak-green .streak-value,
+[data-theme="light"] .streak-blue .streak-value,
+[data-theme="light"] .streak-orange .streak-value,
+[data-theme="light"] .streak-danger .streak-value {
+  color: #ffffff !important;
+}
+
+[data-theme="light"] .opp-ctrl-btn {
+  background: #f1f5f9;
+  color: #0284c7;
+  border-color: rgba(2, 132, 199, 0.35);
+}
+
+[data-theme="light"] .opp-carousel-speed-badge {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
 
 
 
