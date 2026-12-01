@@ -1,8 +1,13 @@
 import type { MatchData } from '../logic/streaks';
+import {
+  fetchEspnLiveMatches,
+  fetchEspnRecentMatches,
+  fetchEspnUpcomingMatches
+} from './espnFree';
 
 export interface DataTelemetryMetadata {
   lastUpdated: string;
-  dataSource: 'PROXY_BACKEND' | 'API_SPORTS_LIVE' | 'CENTRAL_CACHE' | 'LOCAL_PERSISTENT_CACHE' | 'MOCK_FALLBACK';
+  dataSource: 'PROXY_BACKEND' | 'API_SPORTS_LIVE' | 'ESPN_FREE_DEMO' | 'CENTRAL_CACHE' | 'LOCAL_PERSISTENT_CACHE' | 'MOCK_FALLBACK';
   dataFreshness: 'FRESH' | 'CACHED' | 'FALLBACK';
   ageSeconds: number;
   apiStatus: 'ONLINE' | 'DEGRADED_QUOTA_REACHED' | 'UPSTREAM_OFFLINE';
@@ -19,6 +24,10 @@ export let latestDataTelemetry: DataTelemetryMetadata = {
 // Backend Proxy URL (in production points to /api or serverless proxy endpoint)
 const BACKEND_API_BASE = (import.meta as any).env?.VITE_PROXY_BACKEND_URL || '/api';
 const USE_MOCK = false;
+
+// Modo API Gratuita para Demostración (ESPN Public Soccer API: sin API Key y sin límite diario).
+// Cuando vuelvas a activar API-Sports de pago, cambia a false o define VITE_API_PROVIDER=APISPORTS.
+const USE_FREE_DEMO_API = ((import.meta as any).env?.VITE_API_PROVIDER || 'ESPN_FREE') === 'ESPN_FREE';
 
 // =========================================================================
 // INTELLIGENT MULTI-TIER CLIENT CACHE & TIMEOUT CONTROLLER
@@ -158,6 +167,25 @@ export async function fetchLiveMatches(leagueIds: number[]): Promise<MatchData[]
   }
 
   try {
+    if (USE_FREE_DEMO_API) {
+      const rawLive = await fetchEspnLiveMatches();
+      const filteredLive = rawLive.filter(m => !isMatchStalledZombie(m));
+
+      latestDataTelemetry = {
+        lastUpdated: new Date().toISOString(),
+        dataSource: 'ESPN_FREE_DEMO',
+        dataFreshness: 'FRESH',
+        ageSeconds: 0,
+        apiStatus: 'ONLINE'
+      };
+
+      memoryCache.liveMatches = {
+        data: filteredLive,
+        timestamp: now
+      };
+      return filteredLive.filter(m => leagueIds.includes(m.leagueId));
+    }
+
     const result = await requestApiData('/fixtures?live=all');
 
     if (result._meta) {
@@ -253,6 +281,13 @@ export async function fetchRecentMatches(leagueId: number, forceRefresh: boolean
   }
 
   try {
+    if (USE_FREE_DEMO_API) {
+      const parsedMatches = await fetchEspnRecentMatches(leagueId);
+      memoryCache.recentMatches[leagueId] = { data: parsedMatches, timestamp: now };
+      setPersistentCache(`recent_${leagueId}`, parsedMatches);
+      return parsedMatches;
+    }
+
     const season = getActiveSeasonYear(leagueId);
     const forceParam = forceRefresh ? '&nocache=true' : '';
     let result = await requestApiData(`/fixtures?league=${leagueId}&season=${season}&status=FT-AET-PEN${forceParam}`);
@@ -304,6 +339,13 @@ export async function fetchUpcomingMatches(leagueId: number, count: number = 10)
   }
 
   try {
+    if (USE_FREE_DEMO_API) {
+      const parsedUpcoming = await fetchEspnUpcomingMatches(leagueId, count);
+      memoryCache.upcomingMatches[leagueId] = { data: parsedUpcoming, timestamp: now };
+      setPersistentCache(`upcoming_${leagueId}`, parsedUpcoming);
+      return parsedUpcoming;
+    }
+
     const result = await requestApiData(`/fixtures?league=${leagueId}&next=${count}`);
 
     const matches = result.response || [];
