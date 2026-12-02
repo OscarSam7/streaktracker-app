@@ -7054,54 +7054,118 @@ function setupAdminModule() {
   const renderAdminUI = () => {
     const overview = getAdminDashboardOverview();
 
-    // 1. Render Users Table
+    // 1. Render Users Table (Conectado en tiempo real a Neon PostgreSQL vía /api/admin/users)
     const tbodyUsers = document.getElementById('adm-users-table-body');
     if (tbodyUsers) {
-      tbodyUsers.innerHTML = '';
-      overview.usersList.forEach(u => {
-        const row = document.createElement('tr');
-        const isTrial = u.status === 'TRIAL';
-        const isExp = u.status === 'EXPIRED';
-        const statusBadge = isTrial ? '🧪 TRIAL' : isExp ? '🔴 EXPIRADA' : '🟢 ACTIVA';
-        const planColor = u.plan === 'VIP' ? '#4ade80' : u.plan === 'PRO' ? '#38bdf8' : '#94a3b8';
-
-        row.innerHTML = `
-          <td style="font-weight:700; color:#38bdf8;">${u.id}</td>
-          <td style="font-weight:600;">${u.email}</td>
-          <td>${u.name}</td>
-          <td><strong style="color:${planColor};">${u.plan}</strong></td>
-          <td><span class="badge-status" style="font-size:0.7rem;">${statusBadge}</span></td>
-          <td style="font-size:0.75rem; color:#94a3b8;">${u.expiresAt ? u.expiresAt.slice(0, 10) : 'Sin vencimiento (Free)'}</td>
-          <td>
-            <select class="dropdown-select adm-user-plan-changer" data-user-id="${u.id}" style="padding: 0.2rem 0.4rem; font-size: 0.72rem;">
-              <option value="FREE" ${u.plan === 'FREE' ? 'selected' : ''}>⚪ FREE</option>
-              <option value="TRIAL" ${u.plan === 'TRIAL' ? 'selected' : ''}>🧪 TRIAL</option>
-              <option value="PRO" ${u.plan === 'PRO' ? 'selected' : ''}>🔵 PRO</option>
-              <option value="VIP" ${u.plan === 'VIP' ? 'selected' : ''}>🟢 VIP</option>
-            </select>
-          </td>
-        `;
-
-        const sel = row.querySelector('.adm-user-plan-changer') as HTMLSelectElement;
-        if (sel) {
-          sel.addEventListener('change', (e) => {
-            const targetVal = (e.target as HTMLSelectElement).value as any;
-            const ok = updateRegisteredUserPlan(u.id, targetVal, 30);
-            if (ok) {
-              if (u.id === state.userProfile.id) {
-                setUserPlan(targetVal === 'TRIAL' ? 'VIP' : targetVal, targetVal === 'TRIAL' ? 'TRIAL' : 'ACTIVE');
-                state.currentPlan = targetVal;
-                const planSel = document.getElementById('plan-select') as HTMLSelectElement;
-                if (planSel) planSel.value = targetVal;
-                renderDashboard();
-              }
-              renderAdminUI();
-            }
-          });
+      const renderUsersRows = (usersList: any[], isFromServer: boolean) => {
+        tbodyUsers.innerHTML = '';
+        if (usersList.length === 0) {
+          tbodyUsers.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:1rem; color:#94a3b8;">No hay usuarios registrados todavía.</td></tr>`;
+          return;
         }
+        usersList.forEach(u => {
+          const row = document.createElement('tr');
+          const isTrial = u.status === 'TRIAL' || u.plan === 'TRIAL';
+          const isExp = u.status === 'EXPIRED';
+          const isAdminUser = u.role === 'ADMIN';
+          const statusBadge = isAdminUser ? '🛡️ ADMIN' : isTrial ? '🧪 TRIAL' : isExp ? '🔴 EXPIRADA' : '🟢 ACTIVA';
+          const planColor = u.plan === 'VIP' ? '#4ade80' : u.plan === 'PRO' ? '#38bdf8' : u.plan === 'TRIAL' ? '#facc15' : '#94a3b8';
 
-        tbodyUsers.appendChild(row);
-      });
+          row.innerHTML = `
+            <td style="font-weight:700; color:#38bdf8; font-size:0.72rem;">${u.id}</td>
+            <td style="font-weight:600;">${u.email}</td>
+            <td>${u.name || 'Usuario'}</td>
+            <td><strong style="color:${planColor};">${u.plan}</strong></td>
+            <td><span class="badge-status" style="font-size:0.7rem;">${statusBadge}</span></td>
+            <td style="font-size:0.75rem; color:#94a3b8;">${u.expiresAt ? String(u.expiresAt).slice(0, 10) : 'Sin vencimiento'}</td>
+            <td>
+              <div style="display:flex; gap:0.3rem; align-items:center; flex-wrap:nowrap;">
+                <select class="dropdown-select adm-user-plan-changer" data-user-id="${u.id}" style="padding: 0.22rem 0.35rem; font-size: 0.72rem;">
+                  <option value="FREE" ${u.plan === 'FREE' ? 'selected' : ''}>⚪ FREE</option>
+                  <option value="TRIAL" ${u.plan === 'TRIAL' ? 'selected' : ''}>🧪 TRIAL</option>
+                  <option value="PRO" ${u.plan === 'PRO' ? 'selected' : ''}>🔵 PRO</option>
+                  <option value="VIP" ${u.plan === 'VIP' ? 'selected' : ''}>🟢 VIP</option>
+                </select>
+                <select class="dropdown-select adm-user-days-changer" style="padding: 0.22rem 0.3rem; font-size: 0.72rem;" title="Duración del acceso">
+                  <option value="7">7d</option>
+                  <option value="30" selected>30d</option>
+                  <option value="90">90d</option>
+                  <option value="365">1 año</option>
+                </select>
+                <button type="button" class="btn adm-user-apply-btn" style="padding: 0.22rem 0.5rem; font-size: 0.7rem; background: linear-gradient(135deg,#059669,#10b981); color:#fff; border:none; border-radius:4px; font-weight:700; cursor:pointer; white-space:nowrap;">
+                  ✓ Activar
+                </button>
+              </div>
+            </td>
+          `;
+
+          const planSelEl = row.querySelector('.adm-user-plan-changer') as HTMLSelectElement;
+          const daysSelEl = row.querySelector('.adm-user-days-changer') as HTMLSelectElement;
+          const applyBtnEl = row.querySelector('.adm-user-apply-btn') as HTMLButtonElement;
+
+          if (applyBtnEl && planSelEl && daysSelEl) {
+            applyBtnEl.addEventListener('click', async () => {
+              const targetVal = planSelEl.value as 'FREE' | 'TRIAL' | 'PRO' | 'VIP';
+              const durationDays = parseInt(daysSelEl.value, 10) || 30;
+              applyBtnEl.disabled = true;
+              applyBtnEl.textContent = '⏳';
+
+              if (isFromServer) {
+                try {
+                  const res = await fetch('/api/admin/users/plan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ userId: u.id, email: u.email, plan: targetVal, durationDays })
+                  });
+                  const data = await res.json();
+                  if (!res.ok || !data.success) {
+                    alert('❌ Error: ' + (data.error || 'No se pudo actualizar el plan en el servidor.'));
+                    applyBtnEl.disabled = false;
+                    applyBtnEl.textContent = '✓ Activar';
+                    return;
+                  }
+                  if (u.id === state.userProfile.id && data.user) {
+                    state.userProfile = data.user;
+                    state.currentPlan = (targetVal === 'TRIAL' ? 'TRIAL' : targetVal) as SubscriptionPlan;
+                    renderDashboard();
+                  }
+                  applyBtnEl.textContent = '✅ Listo';
+                  setTimeout(() => renderAdminUI(), 500);
+                } catch {
+                  alert('❌ Error de conexión con el servidor.');
+                  applyBtnEl.disabled = false;
+                  applyBtnEl.textContent = '✓ Activar';
+                }
+              } else {
+                const ok = updateRegisteredUserPlan(u.id, targetVal, durationDays);
+                if (ok) {
+                  if (u.id === state.userProfile.id) {
+                    setUserPlan(targetVal === 'TRIAL' ? 'VIP' : targetVal, targetVal === 'TRIAL' ? 'TRIAL' : 'ACTIVE');
+                    state.currentPlan = targetVal;
+                    renderDashboard();
+                  }
+                  renderAdminUI();
+                }
+              }
+            });
+          }
+
+          tbodyUsers.appendChild(row);
+        });
+      };
+
+      tbodyUsers.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:0.9rem; color:#38bdf8;">⏳ Cargando usuarios reales desde la base de datos...</td></tr>`;
+      fetch('/api/admin/users', { credentials: 'same-origin' })
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (data?.success && Array.isArray(data.users)) {
+            renderUsersRows(data.users, true);
+          } else {
+            renderUsersRows(overview.usersList, false);
+          }
+        })
+        .catch(() => renderUsersRows(overview.usersList, false));
     }
 
 

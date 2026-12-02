@@ -175,11 +175,11 @@ function sendPasswordResetEmail(toEmail, code) {
   });
 }
 
-// Seed default admin account (with password hash) if not present
+// Seed default admin account (with password hash) if not present or migrating legacy seed
 async function seedAdminAccount() {
   const existingAdmin = await db.getUserById('admin_root');
+  const adminPassword = process.env.ADMIN_INITIAL_PASSWORD || 'EnRachasAdmin2026!';
   if (!existingAdmin) {
-    const adminPassword = process.env.ADMIN_INITIAL_PASSWORD || 'EnRachasAdmin2026!';
     await db.upsertUser({
       id: 'admin_root',
       email: 'admin@enrachas.com',
@@ -195,6 +195,13 @@ async function seedAdminAccount() {
         accessLevel: 'ADMIN',
         paymentGatewayReady: true
       }
+    });
+  } else if (!existingAdmin.passwordHash || existingAdmin.email !== 'admin@enrachas.com') {
+    await db.upsertUser({
+      ...existingAdmin,
+      email: 'admin@enrachas.com',
+      role: 'ADMIN',
+      passwordHash: existingAdmin.passwordHash || hashPassword(adminPassword)
     });
   }
 }
@@ -341,11 +348,31 @@ const server = http.createServer(async (req, res) => {
       res.end(JSON.stringify({ authenticated: false }));
       return;
     }
-    const user = await db.getUserById(authSession.userId);
+    let user = await db.getUserById(authSession.userId);
     if (!user) {
       res.writeHead(401, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ authenticated: false }));
       return;
+    }
+    // Auto-expirar suscripciones vencidas (excepto ADMIN)
+    if (
+      user.role !== 'ADMIN' &&
+      user.subscription &&
+      user.subscription.expiresAt &&
+      new Date(user.subscription.expiresAt).getTime() < Date.now()
+    ) {
+      user = await db.upsertUser({
+        ...user,
+        role: 'FREE',
+        subscription: {
+          ...user.subscription,
+          plan: 'FREE',
+          status: 'EXPIRED',
+          accessLevel: 'FREE',
+          autoRenew: false
+        },
+        updatedAt: new Date().toISOString()
+      });
     }
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ authenticated: true, user: sanitizeUserForClient(user) }));
@@ -803,6 +830,130 @@ const server = http.createServer(async (req, res) => {
         return;
       }
     }
+  }
+
+  // 9A. Admin Real Users Management (Neon PostgreSQL / Local Fallback)
+  if (pathname === '/api/admin/users' && req.method === 'GET') {
+    const rl = checkRateLimit(`admin_${clientIp}`, RATE_LIMIT_ADMIN_MAX);
+    if (!rl.allowed) {
+      res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': Math.ceil(rl.resetInMs / 1000) });
+      res.end(JSON.stringify({ error: 'Too Many Requests' }));
+      return;
+    }
+    if (!authSession) {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Unauthorized: Sesión de administrador requerida' }));
+      return;
+    }
+    const currentUserRecord = await db.getUserById(authSession.userId);
+    if (!currentUserRecord || currentUserRecord.role !== 'ADMIN') {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Forbidden: Rol ADMIN requerido' }));
+      return;
+    }
+
+    const usersMap = await db.getAllUsersMap();
+    const usersList = Object.values(usersMap).map(u => {
+      const safe = sanitizeUserForClient(u);
+      return {
+        id: safe.id,
+        email: safe.email,
+        name: safe.name || 'Usuario',
+        role: safe.role || 'FREE',
+        plan: safe.subscription?.status === 'TRIAL' ? 'TRIAL' : (safe.subscription?.plan || 'FREE'),
+        status: safe.subscription?.status || 'ACTIVE',
+        expiresAt: safe.subscription?.expiresAt || null,
+        createdAt: safe.createdAt || safe.subscription?.startedAt || null,
+        manualGrant: Boolean(safe.subscription?.manualGrant)
+      };
+    });
+
+    usersList.sort((a, b) => {
+      if (a.role === 'ADMIN' && b.role !== 'ADMIN') return -1;
+      if (b.role === 'ADMIN' && a.role !== 'ADMIN') return 1;
+      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+    });
+
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ success: true, users: usersList }));
+    return;
+  }
+
+  if (pathname === '/api/admin/users/plan' && req.method === 'POST') {
+    const rl = checkRateLimit(`admin_${clientIp}`, RATE_LIMIT_ADMIN_MAX);
+    if (!rl.allowed) {
+      res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': Math.ceil(rl.resetInMs / 1000) });
+      res.end(JSON.stringify({ error: 'Too Many Requests' }));
+      return;
+    }
+    if (!authSession) {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Unauthorized: Sesión de administrador requerida' }));
+      return;
+    }
+    const currentUserRecord = await db.getUserById(authSession.userId);
+    if (!currentUserRecord || currentUserRecord.role !== 'ADMIN') {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Forbidden: Rol ADMIN requerido' }));
+      return;
+    }
+
+    const payload = await parseJsonBody(req);
+    const targetPlan = String(payload.plan || '').toUpperCase();
+    const allowedPlans = ['FREE', 'TRIAL', 'PRO', 'VIP'];
+    if (!allowedPlans.includes(targetPlan)) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Plan inválido. Usa FREE, TRIAL, PRO o VIP.' }));
+      return;
+    }
+
+    let targetUser = payload.userId ? await db.getUserById(payload.userId) : null;
+    if (!targetUser && payload.email) {
+      targetUser = await db.getUserByEmail(payload.email);
+    }
+    if (!targetUser) {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Usuario no encontrado en la base de datos.' }));
+      return;
+    }
+
+    const daysRaw = Number(payload.durationDays);
+    const durationDays = !isNaN(daysRaw) && daysRaw > 0 ? Math.min(daysRaw, 3650) : (targetPlan === 'TRIAL' ? 3 : 30);
+    const nowIso = new Date().toISOString();
+    const expiresAt = targetPlan === 'FREE' ? null : new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
+    const isTargetAdmin = targetUser.role === 'ADMIN';
+    const effectivePlan = targetPlan === 'TRIAL' ? 'VIP' : targetPlan;
+    const effectiveStatus = targetPlan === 'TRIAL' ? 'TRIAL' : 'ACTIVE';
+
+    const updatedUser = await db.upsertUser({
+      ...targetUser,
+      role: isTargetAdmin ? 'ADMIN' : targetPlan,
+      subscription: {
+        ...(targetUser.subscription || {}),
+        plan: effectivePlan,
+        status: effectiveStatus,
+        startedAt: nowIso,
+        expiresAt,
+        autoRenew: false,
+        accessLevel: isTargetAdmin ? 'ADMIN' : targetPlan,
+        manualGrant: targetPlan !== 'FREE',
+        grantedBy: currentUserRecord.email,
+        paymentGatewayReady: true
+      },
+      updatedAt: nowIso
+    });
+
+    logSecurityEvent('MANUAL_PLAN_GRANT', {
+      admin: currentUserRecord.email,
+      targetUserId: updatedUser.id,
+      targetEmail: updatedUser.email,
+      plan: targetPlan,
+      durationDays: targetPlan === 'FREE' ? 0 : durationDays
+    }, clientIp);
+
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ success: true, user: sanitizeUserForClient(updatedUser) }));
+    return;
   }
 
   // 9. Admin Parameters & Audit Logs Server Endpoints (Strict ADMIN Role + Rate Limiter)
