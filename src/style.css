@@ -5924,7 +5924,7 @@ input[type="date"][data-vip-date-upgraded="true"] {
 .cal-results-dialog {
   width: 95vw;
   max-width: 780px;
-  max-height: 88vh;
+  max-height: 90dvh;
   margin: auto;
   padding: 0;
   border-radius: 1.15rem;
@@ -5932,14 +5932,16 @@ input[type="date"][data-vip-date-upgraded="true"] {
   background: #0a1224;
   color: var(--text-main);
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 .cal-modal-shell {
   display: flex;
   flex-direction: column;
-  max-height: 88vh;
-  padding: 1.15rem;
+  padding: 1rem 1.1rem 1.25rem;
   gap: 0.75rem;
 }
 
@@ -5947,8 +5949,16 @@ input[type="date"][data-vip-date-upgraded="true"] {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 0.75rem;
+  padding-bottom: 0.7rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+
+.cal-league-bar,
+.cal-kpi-grid,
+.cal-hook-banner,
+.cal-tabs-bar {
+  flex-shrink: 0;
 }
 
 .cal-league-bar {
@@ -6006,7 +6016,10 @@ input[type="date"][data-vip-date-upgraded="true"] {
   display: flex;
   gap: 0.45rem;
   overflow-x: auto;
-  padding-bottom: 0.15rem;
+  padding: 0.15rem 0 0.35rem;
+  min-height: 40px;
+  align-items: center;
+  -webkit-overflow-scrolling: touch;
 }
 
 .cal-tabs-bar .filter-pill {
@@ -6017,13 +6030,11 @@ input[type="date"][data-vip-date-upgraded="true"] {
 }
 
 .cal-matches-list {
-  flex: 1 1 auto;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  padding-right: 0.25rem;
-  min-height: 220px;
+  overflow: visible;
+  min-height: 120px;
 }
 
 .cal-date-group-header {
