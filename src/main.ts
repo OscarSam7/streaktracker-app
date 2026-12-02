@@ -25,6 +25,7 @@ function isDateToday(dateInput: string | number | Date): boolean {
 import './style.css';
 import { LEAGUES, DEFAULT_ACTIVE_LEAGUES, ORDERED_LEAGUES, getLeagueGlobalOrdinal } from './config/leagues';
 import { fetchLiveMatches, fetchRecentMatches, fetchUpcomingMatches, clearApiCache } from './api/api';
+import { ESPN_LEAGUE_MAP } from './api/espnFree';
 import { loadStreaksState, saveStreaksState, processMatch, computeStreaksForMatches, type MatchData } from './logic/streaks';
 import { 
   loadBankrollConfig, 
@@ -290,6 +291,7 @@ async function run() {
   setupVipCalendarPicker();
   setupToolsInfiniteCarousel();
   setupOpportunitiesVerticalCarousel();
+  setupCalendarResultsModule();
 
   // Multi-Device Persistence: Realizar migración segura y sincronizar estado con el servidor
   DataRepository.performSafeMigration(state.userProfile.id).catch(() => {});
@@ -9163,6 +9165,294 @@ function setupThemeSelector() {
     btn.addEventListener('click', () => {
       const selected = (btn.dataset.vipTheme || 'default') as AppThemeId;
       applyTheme(selected);
+    });
+  });
+}
+
+// ---------------------------------------------------------
+// CALENDAR & 60-DAY RESULTS MODULE (HOOK + HISTORICAL VIEW)
+// ---------------------------------------------------------
+
+function setupCalendarResultsModule() {
+  const openBtn = document.getElementById('calendar-results-btn');
+  const vipOpenBtn = document.getElementById('vip-action-calendar');
+  const modal = document.getElementById('calendar-results-modal') as HTMLDialogElement | null;
+  const closeBtn = document.getElementById('close-calendar-results-modal');
+  const leagueSelect = document.getElementById('cal-league-select') as HTMLSelectElement | null;
+  const refreshBtn = document.getElementById('cal-refresh-btn');
+  const matchesContainer = document.getElementById('cal-matches-container');
+  const hookBanner = document.getElementById('cal-streak-hook-banner');
+  const tabBtns = document.querySelectorAll<HTMLButtonElement>('#cal-tabs-bar [data-cal-tab]');
+
+  if (!modal || !leagueSelect || !matchesContainer) return;
+
+  // Orden prioritario de las ligas más importantes soportadas con 2 meses de historial real
+  const priorityOrder = [39, 140, 135, 61, 71, 128, 252, 13, 11, 239, 265, 242, 281, 268, 262, 94, 88, 144, 203, 197, 119, 141, 72, 188, 190];
+  const supportedIds = priorityOrder.filter(id => Boolean(ESPN_LEAGUE_MAP[id]));
+
+  leagueSelect.innerHTML = '';
+  supportedIds.forEach(lid => {
+    const info = Object.values(LEAGUES).find(l => l.id === lid);
+    if (!info) return;
+    const opt = document.createElement('option');
+    opt.value = String(lid);
+    opt.textContent = `${info.flag || '⚽'} ${info.country} — ${info.name}`;
+    leagueSelect.appendChild(opt);
+  });
+
+  let activeTab: 'today' | 'upcoming' | 'history' = 'today';
+  let cachedHistory: MatchData[] = [];
+  let cachedUpcoming: any[] = [];
+  let cachedLive: MatchData[] = [];
+  let currentLeagueId = supportedIds[0] || 140;
+
+  const formatDateHeader = (iso: string) => {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return 'Fecha por confirmar';
+    return d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  };
+
+  const formatTimeShort = (iso: string) => {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '--:--';
+    return d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  };
+
+  const renderHookBanner = (lid: number, history: MatchData[]) => {
+    if (!hookBanner) return;
+    const streaks = state.streaks[lid] || (history.length > 0 ? computeStreaksForMatches(history) : null);
+    if (!streaks) {
+      hookBanner.style.display = 'none';
+      return;
+    }
+
+    const candidates = [
+      { label: 'Sin Empate (FT)', val: streaks.draw.current, thresh: 6 },
+      { label: 'Menos de 3.5 Goles', val: streaks.over35.current, thresh: 6 },
+      { label: 'Sin Empate (1T)', val: streaks.htDraw.current, thresh: 4 },
+      { label: 'Sin BTTS + >2.5', val: streaks.bttsOver25.current, thresh: 4 },
+      { label: 'Sin BTTS (1T)', val: streaks.btts1H.current, thresh: 6 }
+    ].sort((a, b) => (b.val - b.thresh) - (a.val - a.thresh));
+
+    const best = candidates[0];
+    if (!best || best.val < best.thresh) {
+      hookBanner.style.display = 'none';
+      return;
+    }
+
+    const isFree = state.currentPlan === 'FREE' && state.userProfile?.role !== 'ADMIN';
+    hookBanner.style.display = 'flex';
+    if (isFree) {
+      hookBanner.innerHTML = `
+        <div>
+          <strong style="color:#4ade80;">🔥 Alerta Estadística Activa en esta liga</strong>
+          <div style="font-size:0.72rem; color:#cbd5e1; margin-top:0.15rem;">Se detectó una racha madura de alta probabilidad en los últimos 60 días.</div>
+        </div>
+        <button type="button" id="cal-unlock-vip-btn" class="btn" style="background:linear-gradient(135deg,#0284c7,#38bdf8); color:#fff; border:none; font-weight:800; font-size:0.74rem; padding:0.4rem 0.75rem; border-radius:6px; cursor:pointer;">
+          🔓 Desbloquear VIP
+        </button>
+      `;
+      hookBanner.querySelector('#cal-unlock-vip-btn')?.addEventListener('click', () => {
+        modal.close();
+        pricingModal?.showModal();
+      });
+    } else {
+      hookBanner.innerHTML = `
+        <div>
+          <strong style="color:#4ade80;">⚡ Racha Destacada Activa: ${best.val} partidos en ${best.label}</strong>
+          <div style="font-size:0.72rem; color:#cbd5e1; margin-top:0.15rem;">Puedes monitorear esta señal directamente en el Centro de Oportunidades.</div>
+        </div>
+        <span class="cal-tag tag-green">VIP ACTIVO</span>
+      `;
+    }
+  };
+
+  const renderMatchList = () => {
+    const todayMatches: any[] = [
+      ...cachedLive,
+      ...cachedUpcoming.filter(m => isDateToday(m.date)),
+      ...cachedHistory.filter(m => m.date && isDateToday(m.date))
+    ];
+    // Deduplicar por id
+    const seenToday = new Set<number>();
+    const uniqueToday = todayMatches.filter(m => {
+      if (seenToday.has(m.id)) return false;
+      seenToday.add(m.id);
+      return true;
+    });
+
+    const elCToday = document.getElementById('cal-count-today');
+    const elCUp = document.getElementById('cal-count-upcoming');
+    const elCHist = document.getElementById('cal-count-history');
+    if (elCToday) elCToday.textContent = String(uniqueToday.length);
+    if (elCUp) elCUp.textContent = String(cachedUpcoming.length);
+    if (elCHist) elCHist.textContent = String(cachedHistory.length);
+
+    let items: any[] = [];
+    if (activeTab === 'today') {
+      items = uniqueToday;
+    } else if (activeTab === 'upcoming') {
+      items = cachedUpcoming;
+    } else {
+      // Más recientes primero en el historial de 2 meses
+      items = [...cachedHistory].reverse();
+    }
+
+    if (items.length === 0) {
+      const msg =
+        activeTab === 'today'
+          ? 'No hay partidos programados hoy para esta liga. Revisa "Próximos" o "Historial 2 Meses".'
+          : activeTab === 'upcoming'
+          ? 'No hay próximos partidos publicados todavía para esta liga.'
+          : 'No se encontraron resultados finalizados en los últimos 60 días.';
+      matchesContainer.innerHTML = `<div style="text-align:center; padding:2rem 1rem; color:#94a3b8; font-size:0.82rem;">${msg}</div>`;
+      return;
+    }
+
+    // Agrupar por fecha YYYY-MM-DD
+    const grouped = new Map<string, any[]>();
+    items.forEach(m => {
+      const dateKey = m.date ? String(m.date).slice(0, 10) : 'Sin fecha';
+      if (!grouped.has(dateKey)) grouped.set(dateKey, []);
+      grouped.get(dateKey)!.push(m);
+    });
+
+    const frag = document.createDocumentFragment();
+    grouped.forEach((groupMatches) => {
+      const hdr = document.createElement('div');
+      hdr.className = 'cal-date-group-header';
+      hdr.textContent = formatDateHeader(groupMatches[0].date || '');
+      frag.appendChild(hdr);
+
+      groupMatches.forEach(m => {
+        const isFinished = m.status === 'FT' || m.status === 'AET' || m.status === 'PEN';
+        const isLive = ['1H', '2H', 'HT', 'ET', 'LIVE'].includes(m.status);
+        const card = document.createElement('div');
+        card.className = 'cal-match-card';
+
+        const gh = m.goalsHome ?? 0;
+        const ga = m.goalsAway ?? 0;
+        const hth = m.halftimeHome ?? 0;
+        const hta = m.halftimeAway ?? 0;
+
+        const scoreLabel = isFinished
+          ? `${gh} - ${ga}`
+          : isLive
+          ? `🔴 ${gh} - ${ga} (${m.elapsed || 0}')`
+          : formatTimeShort(m.date);
+
+        const tags: string[] = [];
+        if (isFinished) {
+          if (gh === ga) tags.push('<span class="cal-tag tag-amber">Empate FT</span>');
+          if (gh + ga >= 4) tags.push('<span class="cal-tag tag-green">+3.5 Goles</span>');
+          if (hth === hta) tags.push('<span class="cal-tag">Empate 1T</span>');
+          if (gh > 0 && ga > 0 && gh + ga >= 3) tags.push('<span class="cal-tag tag-green">BTTS + >2.5</span>');
+          if (hth > 0 && hta > 0) tags.push('<span class="cal-tag tag-green">BTTS 1T</span>');
+        }
+
+        const metaLeft = isFinished
+          ? `Finalizado • 1T: ${hth}-${hta} • ${formatTimeShort(m.date)}`
+          : isLive
+          ? `En Vivo • 1T: ${hth}-${hta}`
+          : `Programado • ${formatTimeShort(m.date)} hs`;
+
+        card.innerHTML = `
+          <div class="cal-match-main">
+            <div class="cal-team home">
+              <span>${m.homeTeam}</span>
+              ${m.homeLogo ? `<img src="${m.homeLogo}" alt="${m.homeTeam}" loading="lazy" />` : ''}
+            </div>
+            <div class="cal-score-pill ${isLive ? 'is-live' : ''}">${scoreLabel}</div>
+            <div class="cal-team away">
+              ${m.awayLogo ? `<img src="${m.awayLogo}" alt="${m.awayTeam}" loading="lazy" />` : ''}
+              <span>${m.awayTeam}</span>
+            </div>
+          </div>
+          <div class="cal-match-meta">
+            <span>${metaLeft}</span>
+            <div class="cal-tags-row">${tags.join('')}</div>
+          </div>
+        `;
+        frag.appendChild(card);
+      });
+    });
+
+    matchesContainer.replaceChildren(frag);
+  };
+
+  const loadLeagueCalendarData = async (lid: number, forceRefresh = false) => {
+    currentLeagueId = lid;
+    matchesContainer.innerHTML = `<div style="text-align:center; padding:2rem; color:#38bdf8; font-size:0.84rem;">⏳ Cargando historial de 2 meses y calendario real...</div>`;
+
+    const [history, upcoming, live] = await Promise.all([
+      fetchRecentMatches(lid, forceRefresh),
+      fetchUpcomingMatches(lid, 25),
+      fetchLiveMatches([lid])
+    ]);
+
+    cachedHistory = history || [];
+    cachedUpcoming = upcoming || [];
+    cachedLive = live || [];
+
+    // Calcular KPIs reales de 60 días
+    const total = cachedHistory.length;
+    const totalGoals = cachedHistory.reduce((s, m) => s + (m.goalsHome ?? 0) + (m.goalsAway ?? 0), 0);
+    const draws = cachedHistory.filter(m => (m.goalsHome ?? 0) === (m.goalsAway ?? 0)).length;
+    const over35 = cachedHistory.filter(m => (m.goalsHome ?? 0) + (m.goalsAway ?? 0) >= 4).length;
+
+    const elMatches = document.getElementById('cal-kpi-matches');
+    const elAvg = document.getElementById('cal-kpi-avg-goals');
+    const elDraws = document.getElementById('cal-kpi-draws');
+    const elO35 = document.getElementById('cal-kpi-over35');
+
+    if (elMatches) elMatches.textContent = String(total);
+    if (elAvg) elAvg.textContent = total > 0 ? (totalGoals / total).toFixed(2) : '0.00';
+    if (elDraws) elDraws.textContent = total > 0 ? `${Math.round((draws / total) * 100)}%` : '0%';
+    if (elO35) elO35.textContent = total > 0 ? `${Math.round((over35 / total) * 100)}%` : '0%';
+
+    renderHookBanner(lid, cachedHistory);
+
+    // Si en "Hoy" no hay partidos pero sí en "Historial" o "Próximos", mantener el tab elegido por el usuario salvo en apertura inicial
+    renderMatchList();
+  };
+
+  const openCalendarModal = () => {
+    const vipMenuModal = document.getElementById('vip-menu-modal') as HTMLDialogElement | null;
+    if (vipMenuModal?.open) vipMenuModal.close();
+    modal.showModal();
+    loadLeagueCalendarData(Number(leagueSelect.value) || currentLeagueId, false).then(() => {
+      // Si hoy no tiene partidos en la liga por defecto, saltar automáticamente a Historial 2 Meses para impacto visual inmediato
+      const hasToday =
+        cachedLive.length > 0 ||
+        cachedUpcoming.some(m => isDateToday(m.date)) ||
+        cachedHistory.some(m => m.date && isDateToday(m.date));
+      if (!hasToday && activeTab === 'today') {
+        activeTab = cachedUpcoming.length > 0 ? 'upcoming' : 'history';
+        tabBtns.forEach(b => b.classList.toggle('active', b.dataset.calTab === activeTab));
+        renderMatchList();
+      }
+    });
+  };
+
+  openBtn?.addEventListener('click', openCalendarModal);
+  vipOpenBtn?.addEventListener('click', openCalendarModal);
+  closeBtn?.addEventListener('click', () => modal.close());
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });
+
+  leagueSelect.addEventListener('change', () => {
+    loadLeagueCalendarData(Number(leagueSelect.value), false);
+  });
+
+  refreshBtn?.addEventListener('click', () => {
+    clearApiCache(currentLeagueId);
+    loadLeagueCalendarData(currentLeagueId, true);
+  });
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = (btn.dataset.calTab as 'today' | 'upcoming' | 'history') || 'today';
+      tabBtns.forEach(b => b.classList.toggle('active', b === btn));
+      renderMatchList();
     });
   });
 }

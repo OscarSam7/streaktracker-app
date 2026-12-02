@@ -694,6 +694,27 @@
       </div>
     </section>
 
+    <!-- 6B. GANCHO EN VIVO: RESULTADOS Y CALENDARIO DE HOY (DATOS REALES) -->
+    <section class="landing-section" id="calendario-hoy" style="padding-top: 2rem; padding-bottom: 2rem;">
+      <div class="landing-container">
+        <div style="background: linear-gradient(145deg, rgba(13, 22, 42, 0.92) 0%, rgba(8, 14, 28, 0.96) 100%); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 1.15rem; padding: 1.5rem; box-shadow: 0 12px 40px rgba(0,0,0,0.45);">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.1rem; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.9rem;">
+            <div>
+              <span class="holo-tag" style="margin-bottom: 0.35rem; display: inline-block;">📅 CARTELERA EN TIEMPO REAL</span>
+              <h2 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin: 0.2rem 0 0.25rem 0;">Partidos y Resultados de Hoy en las Ligas Top</h2>
+              <p style="font-size: 0.82rem; color: #94a3b8; margin: 0;">Datos reales actualizados al instante. Regístrate gratis para acceder al historial de 2 meses y alertas de rachas activas.</p>
+            </div>
+            <button type="button" id="landing-hook-register-btn" style="padding: 0.65rem 1.15rem; background: linear-gradient(135deg, #059669 0%, #10b981 100%); border: none; border-radius: 0.5rem; color: #fff; font-weight: 800; font-size: 0.82rem; cursor: pointer; box-shadow: 0 4px 16px rgba(16,185,129,0.35);">
+              🔓 Ver Rachas & Calendario Completo (Gratis)
+            </button>
+          </div>
+          <div id="landing-live-matches-preview" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.75rem;">
+            <div style="grid-column: 1 / -1; text-align: center; padding: 1.5rem; color: #94a3b8; font-size: 0.84rem;">⏳ Cargando partidos reales de hoy...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 7. PLANES & ACCESO -->
     <section class="landing-section" id="planes">
       <div class="landing-container">
@@ -1207,6 +1228,59 @@
     if (authParam === 'login' || authParam === 'register') {
       openModal(authParam);
     }
+
+    // Gancho público en Landing: cargar partidos reales de hoy desde ESPN Public API
+    document.getElementById('landing-hook-register-btn')?.addEventListener('click', () => openModal('register'));
+
+    (async function loadLandingTodayMatches() {
+      const container = document.getElementById('landing-live-matches-preview');
+      if (!container) return;
+      try {
+        const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard');
+        if (!res.ok) throw new Error('status');
+        const data = await res.json();
+        const events = (data?.events || []).slice(0, 6);
+        if (events.length === 0) {
+          container.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:1.2rem; color:#94a3b8; font-size:0.84rem;">Regístrate gratis para consultar el calendario completo y los últimos 2 meses de historial de las 25 ligas principales.</div>';
+          return;
+        }
+        container.innerHTML = events.map(ev => {
+          const comp = ev.competitions?.[0];
+          const home = comp?.competitors?.find(c => c.homeAway === 'home');
+          const away = comp?.competitors?.find(c => c.homeAway === 'away');
+          const state = comp?.status?.type?.state || 'pre';
+          const detail = comp?.status?.type?.shortDetail || '';
+          const timeStr = ev.date ? new Date(ev.date).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '--:--';
+          const scoreText = state === 'pre' ? timeStr : `${home?.score ?? 0} - ${away?.score ?? 0}`;
+          const badge = state === 'in'
+            ? `<span style="color:#fca5a5; background:rgba(239,68,68,0.2); border:1px solid rgba(239,68,68,0.45); padding:0.1rem 0.4rem; border-radius:4px; font-size:0.65rem; font-weight:800;">🔴 EN VIVO ${detail}</span>`
+            : state === 'post'
+            ? `<span style="color:#94a3b8; font-size:0.65rem; font-weight:700;">Finalizado (${detail})</span>`
+            : `<span style="color:#38bdf8; font-size:0.65rem; font-weight:700;">Hoy • ${timeStr}</span>`;
+          return `
+            <div style="background: rgba(15,23,42,0.72); border: 1px solid rgba(255,255,255,0.09); border-radius: 0.7rem; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.45rem;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:0.66rem; color:#94a3b8; font-weight:700; text-transform:uppercase;">${ev.season?.slug?.replace(/^\d{4}-\d{2}-/, '').replace(/-/g, ' ') || 'Fútbol'}</span>
+                ${badge}
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; font-size:0.82rem; font-weight:700; color:#f8fafc;">
+                <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${home?.team?.displayName || 'Local'}</span>
+                <span style="background:rgba(2,6,23,0.85); border:1px solid rgba(56,189,248,0.35); padding:0.18rem 0.5rem; border-radius:5px; color:#38bdf8; font-weight:900;">${scoreText}</span>
+                <span style="flex:1; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${away?.team?.displayName || 'Visita'}</span>
+              </div>
+              <button type="button" class="btn-landing-card-hook" style="margin-top:0.2rem; background:rgba(56,189,248,0.1); border:1px dashed rgba(56,189,248,0.35); color:#7dd3fc; font-size:0.7rem; font-weight:700; padding:0.3rem 0.5rem; border-radius:5px; cursor:pointer;">
+                🔒 Ver historial 60d y alertas de esta liga
+              </button>
+            </div>
+          `;
+        }).join('');
+        container.querySelectorAll('.btn-landing-card-hook').forEach(b => {
+          b.addEventListener('click', () => openModal('register'));
+        });
+      } catch {
+        container.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:1.2rem; color:#94a3b8; font-size:0.84rem;">Crea tu cuenta gratis para explorar resultados en vivo, próximos partidos y 2 meses de historial estadístico.</div>';
+      }
+    })();
   </script>
 </body>
 </html>

@@ -113,6 +113,11 @@
       <button type="button" class="tools-carousel-arrow prev" id="tools-carousel-prev" aria-label="Desplazar hacia la izquierda" title="Desplazar izquierda">‹</button>
       <div class="tools-carousel-viewport" id="tools-carousel-viewport">
         <div class="tools-scroll-row tools-carousel-track" id="tools-carousel-track">
+          <!-- Resultados & Calendario (Gancho + Histórico 2 Meses) -->
+          <button id="calendar-results-btn" class="sports-tool-chip chip-calendar" title="Ver Resultados Históricos (2 Meses), Partidos de Hoy y Calendario Futuro">
+            <span class="tool-icon">📅</span> Resultados & Calendario
+          </button>
+
           <!-- Operativa & Gestión -->
           <button id="bankroll-btn" class="sports-tool-chip chip-bankroll" title="Abrir Registro de Operaciones y Control de Banca">
             <span class="tool-icon">💼</span> Control de Banca
@@ -2533,6 +2538,23 @@
               </div>
             </div>
 
+            <!-- 7B. Resultados & Calendario (2 Meses + Futuro) -->
+            <div class="vip-card" data-sector="simulacion" data-keywords="resultados calendario partidos hoy fixture historial 2 meses ligas marcadores">
+              <div class="vip-card-header">
+                <div class="vip-card-icon-box icon-cyan">📅</div>
+                <div class="vip-card-header-meta">
+                  <span class="vip-card-badge badge-simulacion">📈 Simulación & Análisis</span>
+                  <h3 class="vip-card-title">Resultados & Calendario (60d)</h3>
+                </div>
+              </div>
+              <p class="vip-card-desc">Consulta marcadores de hoy, próximos partidos y los últimos 2 meses de historial con estadísticas de goles y empates de las ligas top.</p>
+              <div class="vip-card-footer">
+                <button type="button" class="vip-btn-action vip-btn-cyan" id="vip-action-calendar">
+                  <span>📅 Abrir Calendario & Resultados</span>
+                </button>
+              </div>
+            </div>
+
             <!-- 8. Panel de administración -->
             <div class="vip-card" data-sector="cuenta" data-keywords="panel administracion admin auditoria usuarios logs seguridad calibracion integridad">
               <div class="vip-card-header">
@@ -2557,6 +2579,66 @@
             <div class="vip-empty-icon">🔍</div>
             <h4 class="vip-empty-title">No se encontraron accesos</h4>
             <p class="vip-empty-desc">Intenta buscar por otro término o haz clic en "🌟 Todos" para restaurar la vista.</p>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- MODAL: RESULTADOS & CALENDARIO HISTÓRICO (2 MESES + FUTURO) -->
+      <dialog id="calendar-results-modal" class="custom-dialog cal-results-dialog" aria-labelledby="cal-modal-title">
+        <div class="cal-modal-shell">
+          <div class="cal-modal-header">
+            <div style="display: flex; align-items: center; gap: 0.7rem;">
+              <div class="vip-card-icon-box icon-cyan" style="width: 40px; height: 40px; font-size: 1.2rem;">📅</div>
+              <div>
+                <h2 id="cal-modal-title" style="margin: 0; font-size: 1.08rem; font-weight: 900; color: #fff;">Resultados & Calendario</h2>
+                <p style="margin: 0.12rem 0 0 0; font-size: 0.73rem; color: #94a3b8;">Ligas principales • Histórico 2 meses, Hoy y Próximas Fechas</p>
+              </div>
+            </div>
+            <button type="button" id="close-calendar-results-modal" class="btn" style="padding: 0.3rem 0.65rem; cursor: pointer;">✕</button>
+          </div>
+
+          <!-- Selector de Liga -->
+          <div class="cal-league-bar">
+            <label for="cal-league-select" style="font-size: 0.74rem; font-weight: 700; color: #94a3b8; white-space: nowrap;">🏆 Liga:</label>
+            <select id="cal-league-select" class="dropdown-select" style="flex: 1; padding: 0.45rem 0.65rem; font-size: 0.82rem; font-weight: 700;">
+              <!-- Poblado dinámicamente con las 25 ligas más importantes -->
+            </select>
+            <button type="button" id="cal-refresh-btn" class="btn" title="Recargar resultados de esta liga" style="padding: 0.42rem 0.7rem; font-size: 0.78rem;">🔄</button>
+          </div>
+
+          <!-- 4 Métricas Rápidas de los últimos 60 días -->
+          <div class="cal-kpi-grid" id="cal-kpi-grid">
+            <div class="cal-kpi-box">
+              <span class="cal-kpi-label">⚽ Partidos (60d)</span>
+              <strong class="cal-kpi-val" id="cal-kpi-matches">--</strong>
+            </div>
+            <div class="cal-kpi-box">
+              <span class="cal-kpi-label">🎯 Prom. Goles</span>
+              <strong class="cal-kpi-val" id="cal-kpi-avg-goals">--</strong>
+            </div>
+            <div class="cal-kpi-box">
+              <span class="cal-kpi-label">⚖️ % Empates</span>
+              <strong class="cal-kpi-val" id="cal-kpi-draws">--</strong>
+            </div>
+            <div class="cal-kpi-box">
+              <span class="cal-kpi-label">🔥 % +3.5 Goles</span>
+              <strong class="cal-kpi-val" id="cal-kpi-over35">--</strong>
+            </div>
+          </div>
+
+          <!-- Gancho Inteligente de Racha Activa (Conversión VIP / Acceso Directo) -->
+          <div id="cal-streak-hook-banner" class="cal-hook-banner" style="display: none;"></div>
+
+          <!-- 3 Pestañas: Hoy / Próximos / Historial 2 Meses -->
+          <div class="cal-tabs-bar" id="cal-tabs-bar">
+            <button type="button" class="filter-pill active" data-cal-tab="today">🔥 Hoy / En Vivo (<span id="cal-count-today">0</span>)</button>
+            <button type="button" class="filter-pill" data-cal-tab="upcoming">📅 Próximos (<span id="cal-count-upcoming">0</span>)</button>
+            <button type="button" class="filter-pill" data-cal-tab="history">📜 Historial 2 Meses (<span id="cal-count-history">0</span>)</button>
+          </div>
+
+          <!-- Lista de Partidos -->
+          <div id="cal-matches-container" class="cal-matches-list">
+            <div style="text-align: center; padding: 2rem; color: #94a3b8;">⏳ Cargando partidos y estadísticas...</div>
           </div>
         </div>
       </dialog>
