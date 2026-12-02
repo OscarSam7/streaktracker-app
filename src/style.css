@@ -5480,6 +5480,10 @@ input[type="date"][data-vip-date-upgraded="true"] {
 [data-theme="light"] .sports-bottom-nav,
 [data-theme="light"] .filter-bar,
 [data-theme="light"] .opportunities-section,
+[data-theme="light"] .sports-opps-section,
+[data-theme="light"] #opportunities-center-section,
+[data-theme="light"] .sports-tools-hub,
+[data-theme="light"] .sports-pulse-card,
 [data-theme="light"] .glass-card,
 [data-theme="light"] .vip-card,
 [data-theme="light"] dialog,
@@ -5493,6 +5497,71 @@ input[type="date"][data-vip-date-upgraded="true"] {
   color: #0f172a !important;
   border-color: rgba(15, 23, 42, 0.14) !important;
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.07) !important;
+}
+
+/* Cápsula de marca, barra de indicadores, flechas del carrusel y tarjetas Pulse en claro */
+[data-theme="light"] .brand-header-capsule,
+[data-theme="light"] .sports-counters-pill,
+[data-theme="light"] .pulse-metric-item,
+[data-theme="light"] .tools-carousel-arrow,
+[data-theme="light"] .opps-badge-count {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="light"] .counter-orange {
+  background: #ea580c !important;
+  color: #ffffff !important;
+  opacity: 1 !important;
+}
+
+[data-theme="light"] .counter-yellow {
+  background: #facc15 !important;
+  color: #0f172a !important;
+  opacity: 1 !important;
+}
+
+[data-theme="light"] .counter-blue {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  opacity: 1 !important;
+}
+
+[data-theme="light"] .counter-green {
+  background: #16a34a !important;
+  color: #ffffff !important;
+  opacity: 1 !important;
+}
+
+/* Botón Menú VIP en claro: fondo azul marino sólido con texto blanco nítido */
+[data-theme="light"] .sports-btn-vip-menu {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%) !important;
+  border-color: #0f172a !important;
+  color: #ffffff !important;
+}
+
+[data-theme="light"] .sports-btn-download {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;
+  border-color: #0369a1 !important;
+  color: #ffffff !important;
+}
+
+/* Cajas naranja/ámbar de "Racha Actual" en claro: tono cálido elegante con texto oscuro legible (sin choque visual) */
+[data-theme="light"] [style*="rgba(249, 115, 22"],
+[data-theme="light"] [style*="rgba(249,115,22"],
+[data-theme="light"] [style*="rgba(234, 88, 12"],
+[data-theme="light"] [style*="rgba(255, 140, 0"] {
+  background: #fff7ed !important;
+  border: 1px solid #f59e0b !important;
+  box-shadow: 0 2px 8px rgba(180, 83, 9, 0.12) !important;
+  color: #9a3412 !important;
+}
+
+[data-theme="light"] [style*="rgba(249, 115, 22"] *,
+[data-theme="light"] [style*="rgba(249,115,22"] * {
+  color: #9a3412 !important;
 }
 
 /* Sub-cajas y controles claros */
@@ -5587,10 +5656,11 @@ input[type="date"][data-vip-date-upgraded="true"] {
   color: #475569 !important;
 }
 
-/* Acentos neón claros -> tonos oscuros de alto contraste sobre blanco */
+/* Acentos neón y pasteles claros -> tonos oscuros de alto contraste sobre blanco */
 [data-theme="light"] [style*="color: #38bdf8"],
 [data-theme="light"] [style*="color:#38bdf8"],
 [data-theme="light"] [style*="color: #7dd3fc"],
+[data-theme="light"] [style*="color: #bae6fd"],
 [data-theme="light"] [style*="color: #60a5fa"],
 [data-theme="light"] a {
   color: #0369a1 !important;
@@ -5599,6 +5669,8 @@ input[type="date"][data-vip-date-upgraded="true"] {
 [data-theme="light"] [style*="color: #4ade80"],
 [data-theme="light"] [style*="color:#4ade80"],
 [data-theme="light"] [style*="color: #34d399"],
+[data-theme="light"] [style*="color: #6ee7b7"],
+[data-theme="light"] [style*="color: #86efac"],
 [data-theme="light"] [style*="color: #22c55e"],
 [data-theme="light"] [style*="color: #10b981"] {
   color: #15803d !important;
@@ -5607,12 +5679,19 @@ input[type="date"][data-vip-date-upgraded="true"] {
 [data-theme="light"] [style*="color: #facc15"],
 [data-theme="light"] [style*="color:#facc15"],
 [data-theme="light"] [style*="color: #fde047"],
-[data-theme="light"] [style*="color: #fbbf24"] {
-  color: #b45309 !important;
+[data-theme="light"] [style*="color: #fbbf24"],
+[data-theme="light"] [style*="color: #fdba74"],
+[data-theme="light"] [style*="color:#fdba74"],
+[data-theme="light"] [style*="color: #fb923c"],
+[data-theme="light"] [style*="color: #fed7aa"],
+[data-theme="light"] [style*="color: #f97316"] {
+  color: #9a3412 !important;
 }
 
 [data-theme="light"] [style*="color: #f87171"],
 [data-theme="light"] [style*="color:#f87171"],
+[data-theme="light"] [style*="color: #fca5a5"],
+[data-theme="light"] [style*="color:#fca5a5"],
 [data-theme="light"] [style*="color: #fb7185"] {
   color: #b91c1c !important;
 }
