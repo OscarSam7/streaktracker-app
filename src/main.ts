@@ -232,6 +232,10 @@ async function run() {
         try {
           localStorage.setItem('streaktracker_user_profile_v2', JSON.stringify(authData.user));
         } catch {}
+        // Recargar banca aislada del usuario autenticado (limpia si es cuenta nueva)
+        state.bankrollConfig = loadBankrollConfig();
+        state.bankrollRawOps = loadRawOperations();
+        state.capitalMovements = loadCapitalMovements();
       }
     }
   } catch {
@@ -5723,12 +5727,19 @@ function setupBankrollModule() {
   if (saveBankrollCfgBtn) {
     saveBankrollCfgBtn.addEventListener('click', () => {
       if (currencySelect) state.bankrollConfig.currencyCode = currencySelect.value;
-      state.bankrollConfig.initialCapital = parseFloat((document.getElementById('cfg-initial-cap') as HTMLInputElement).value) || 1000;
-      state.bankrollConfig.securityCapital = parseFloat((document.getElementById('cfg-security-cap') as HTMLInputElement).value) || 700;
+      const isZeroDecimal = getCurrencyConfig(state.bankrollConfig.currencyCode || 'USD').decimals === 0;
+      const parseNum = (id: string, fallback: number) => {
+        const raw = parseFloat((document.getElementById(id) as HTMLInputElement)?.value || '');
+        if (!Number.isFinite(raw)) return fallback;
+        return isZeroDecimal ? Math.round(raw) : raw;
+      };
+
+      state.bankrollConfig.initialCapital = parseNum('cfg-initial-cap', 0);
+      state.bankrollConfig.securityCapital = parseNum('cfg-security-cap', 0);
       state.bankrollConfig.maxStakePct = (parseFloat((document.getElementById('cfg-max-stake') as HTMLInputElement).value) || 5.0) / 100;
       state.bankrollConfig.recommendedStakePct = (parseFloat((document.getElementById('cfg-rec-stake') as HTMLInputElement).value) || 2.0) / 100;
-      state.bankrollConfig.dailyLossLimit = parseFloat((document.getElementById('cfg-daily-limit') as HTMLInputElement).value) || -50;
-      state.bankrollConfig.weeklyLossLimit = parseFloat((document.getElementById('cfg-weekly-limit') as HTMLInputElement).value) || -150;
+      state.bankrollConfig.dailyLossLimit = parseNum('cfg-daily-limit', 0);
+      state.bankrollConfig.weeklyLossLimit = parseNum('cfg-weekly-limit', 0);
 
       saveBankrollConfig(state.bankrollConfig);
       alert(`✅ Parámetros de banca guardados correctamente en moneda ${state.bankrollConfig.currencyCode}.`);
@@ -6134,6 +6145,19 @@ function refreshBankrollUI() {
       });
     }
   }
+
+  // Sincronizar campos de configuración de banca con la moneda activa (PYG sin decimales)
+  const isZeroDec = getCurrencyConfig(currCode).decimals === 0;
+  const syncCfgInput = (id: string, val: number) => {
+    const el = document.getElementById(id) as HTMLInputElement | null;
+    if (!el) return;
+    el.step = isZeroDec ? '1' : '0.01';
+    el.value = isZeroDec ? String(Math.round(val || 0)) : String(val || 0);
+  };
+  syncCfgInput('cfg-initial-cap', state.bankrollConfig.initialCapital);
+  syncCfgInput('cfg-security-cap', state.bankrollConfig.securityCapital);
+  syncCfgInput('cfg-daily-limit', state.bankrollConfig.dailyLossLimit);
+  syncCfgInput('cfg-weekly-limit', state.bankrollConfig.weeklyLossLimit);
 
   // Pre-fill Calculator capital with available capital
   const calcCapInput = document.getElementById('calc-cap-input') as HTMLInputElement;
@@ -9080,11 +9104,11 @@ function setupOpportunitiesVerticalCarousel() {
 type AppThemeId = 'default' | 'navy' | 'red-black' | 'light';
 const STORAGE_KEY_THEME = 'enrachas_theme_v1';
 
-const THEME_META: Record<AppThemeId, { label: string; metaColor: string }> = {
-  default: { label: '🌙 Oscuro', metaColor: '#050914' },
-  navy: { label: '🌊 Azul Marino', metaColor: '#061530' },
-  'red-black': { label: '🔴 Rojo Negro', metaColor: '#070506' },
-  light: { label: '☀️ Claro', metaColor: '#f1f5f9' }
+const THEME_META: Record<AppThemeId, { label: string; shortLabel: string; metaColor: string }> = {
+  default: { label: '🌙 Oscuro', shortLabel: '🌙 Oscuro', metaColor: '#050914' },
+  navy: { label: '🌊 Azul Marino', shortLabel: '🌊 Marino', metaColor: '#061530' },
+  'red-black': { label: '🔴 Rojo Negro', shortLabel: '🔴 Rojo', metaColor: '#070506' },
+  light: { label: '☀️ Claro', shortLabel: '☀️ Claro', metaColor: '#f1f5f9' }
 };
 
 function applyTheme(themeId: AppThemeId) {
@@ -9106,7 +9130,7 @@ function applyTheme(themeId: AppThemeId) {
 
   const lblCurrentTheme = document.getElementById('lbl-current-theme');
   if (lblCurrentTheme) {
-    lblCurrentTheme.textContent = THEME_META[safeTheme].label;
+    lblCurrentTheme.textContent = THEME_META[safeTheme].shortLabel;
   }
 
   const metaThemeColor = document.querySelector('meta[name="theme-color"]');

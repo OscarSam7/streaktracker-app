@@ -110,20 +110,31 @@ export interface BankrollKPIs {
   excessRiskOps: number;
 }
 
-const STORAGE_KEY_OPERATIONS = 'football_streaks_bankroll_ops_v1';
-const STORAGE_KEY_CONFIG = 'football_streaks_bankroll_cfg_v2_multicurrency';
-const STORAGE_KEY_MOVEMENTS = 'football_streaks_capital_movements_v1';
+const STORAGE_KEY_OPERATIONS = 'football_streaks_bankroll_ops_v2';
+const STORAGE_KEY_CONFIG = 'football_streaks_bankroll_cfg_v3_multicurrency';
+const STORAGE_KEY_MOVEMENTS = 'football_streaks_capital_movements_v2';
+
+function getActiveUserStorageScope(): string {
+  try {
+    const raw = localStorage.getItem('streaktracker_user_profile_v2');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.id) return `_${String(parsed.id).replace(/[^a-zA-Z0-9_-]/g, '')}`;
+    }
+  } catch {}
+  return '_guest';
+}
 
 export const DEFAULT_CONFIG: BankrollConfig = {
   currencyCode: 'USD',
-  initialCapital: 1000,
-  securityCapital: 700,
+  initialCapital: 0,
+  securityCapital: 0,
   maxStakePct: 0.05,
   recommendedStakePct: 0.02,
   maxExposurePct: 0.15,
-  dailyLossLimit: -50,
-  weeklyLossLimit: -150,
-  monthlyLossLimit: -300,
+  dailyLossLimit: 0,
+  weeklyLossLimit: 0,
+  monthlyLossLimit: 0,
   monthlyGrowthTarget: 0.15
 };
 
@@ -215,7 +226,8 @@ export function formatCurrency(amount: number, currencyCode: string = 'USD', sho
 
 export function loadBankrollConfig(): BankrollConfig {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY_CONFIG);
+    const key = STORAGE_KEY_CONFIG + getActiveUserStorageScope();
+    const saved = localStorage.getItem(key);
     return saved ? { ...DEFAULT_CONFIG, ...JSON.parse(saved) } : { ...DEFAULT_CONFIG };
   } catch {
     return { ...DEFAULT_CONFIG };
@@ -223,39 +235,46 @@ export function loadBankrollConfig(): BankrollConfig {
 }
 
 export function saveBankrollConfig(cfg: BankrollConfig) {
-  localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(cfg));
+  const key = STORAGE_KEY_CONFIG + getActiveUserStorageScope();
+  localStorage.setItem(key, JSON.stringify(cfg));
 }
 
 export function loadRawOperations(): any[] {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY_OPERATIONS);
+    const key = STORAGE_KEY_OPERATIONS + getActiveUserStorageScope();
+    const saved = localStorage.getItem(key);
     if (saved !== null) {
-      return JSON.parse(saved);
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed) ? parsed : [];
     }
-    return INITIAL_SAMPLE_OPERATIONS;
+    return [];
   } catch {
-    return INITIAL_SAMPLE_OPERATIONS;
+    return [];
   }
 }
 
 export function saveRawOperations(ops: any[]) {
-  localStorage.setItem(STORAGE_KEY_OPERATIONS, JSON.stringify(ops));
+  const key = STORAGE_KEY_OPERATIONS + getActiveUserStorageScope();
+  localStorage.setItem(key, JSON.stringify(ops));
 }
 
 export function loadCapitalMovements(): CapitalMovement[] {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY_MOVEMENTS);
+    const key = STORAGE_KEY_MOVEMENTS + getActiveUserStorageScope();
+    const saved = localStorage.getItem(key);
     if (saved !== null) {
-      return JSON.parse(saved);
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed) ? parsed : [];
     }
-    return INITIAL_SAMPLE_MOVEMENTS;
+    return [];
   } catch {
-    return INITIAL_SAMPLE_MOVEMENTS;
+    return [];
   }
 }
 
 export function saveCapitalMovements(movements: CapitalMovement[]) {
-  localStorage.setItem(STORAGE_KEY_MOVEMENTS, JSON.stringify(movements));
+  const key = STORAGE_KEY_MOVEMENTS + getActiveUserStorageScope();
+  localStorage.setItem(key, JSON.stringify(movements));
 }
 
 export function calculateProcessedOperations(rawOps: any[], config: BankrollConfig): BankrollOperation[] {
@@ -897,7 +916,11 @@ export async function exportBankrollToExcel(options: ExportBankrollExcelOptions)
   headerRowOps.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
   headerRowOps.height = 24;
 
+  const excelCurrCfg = getCurrencyConfig(config.currencyCode || 'USD');
+  const excelMoneyFmt = excelCurrCfg.decimals === 0 ? '#,##0' : '#,##0.00';
+
   filteredOps.forEach(op => {
+    const roundMoney = (v: number) => excelCurrCfg.decimals === 0 ? Math.round(v) : Number(v.toFixed(2));
     const row = wsOps.addRow({
       id: op.id,
       date: op.date,
@@ -907,15 +930,19 @@ export async function exportBankrollToExcel(options: ExportBankrollExcelOptions)
       type: op.operationType || 'Pre-partido',
       market: op.market,
       status: op.status,
-      capitalBefore: op.capitalBefore,
-      stake: op.stake,
+      capitalBefore: roundMoney(op.capitalBefore),
+      stake: roundMoney(op.stake),
       stakePct: (op.stakePct * 100).toFixed(2) + '%',
       odds: op.odds,
-      pnl: op.pnl,
-      capitalAfter: op.capitalAfter,
+      pnl: roundMoney(op.pnl),
+      capitalAfter: roundMoney(op.capitalAfter),
       roi: (op.roi * 100).toFixed(2) + '%',
       discipline: op.discipline,
       notes: op.notes || ''
+    });
+
+    ['capitalBefore', 'stake', 'pnl', 'capitalAfter'].forEach(colKey => {
+      row.getCell(colKey).numFmt = excelMoneyFmt;
     });
 
     // Color PnL Cell

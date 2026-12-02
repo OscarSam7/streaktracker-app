@@ -5879,11 +5879,24 @@ input[type="date"][data-vip-date-upgraded="true"] {
 
   .sports-top-bar .sports-user-controls {
     width: 100%;
+    justify-content: flex-start !important;
+    gap: 0.4rem !important;
+  }
+
+  .sports-top-bar .lang-selector-box,
+  .sports-top-bar .theme-selector-box {
+    flex: 0 0 auto !important;
+  }
+
+  .sports-top-bar #trigger-theme-select {
+    min-width: 92px !important;
+    max-width: 108px !important;
     justify-content: space-between !important;
   }
 
   .sports-top-bar .sports-user-badge {
-    flex: 1 1 auto;
+    flex: 1 1 115px !important;
+    min-width: 110px !important;
     justify-content: center;
     max-width: 100%;
     overflow: hidden;
