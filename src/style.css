@@ -781,14 +781,15 @@ dialog::backdrop {
   border-color: #38bdf8;
 }
 
-/* Language Selector */
-.lang-selector-box {
-  display: flex;
+/* Language & Theme Selector (Clean wrapper without double border) */
+.lang-selector-box,
+.theme-selector-box {
+  display: inline-flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-glass);
-  padding: 0.35rem 0.5rem;
-  border-radius: 0.5rem;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
 }
 
 .lang-select {
@@ -5685,6 +5686,139 @@ input[type="date"][data-vip-date-upgraded="true"] {
   color: #047857 !important;
   background: rgba(16, 185, 129, 0.14) !important;
   border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+/* =========================================================================
+   EXECUTIVE COMPACT HEADER & BALANCED 3-COL PULSE CARD POLISH
+   ========================================================================= */
+.sports-top-bar {
+  padding: 0.7rem 0.9rem !important;
+  gap: 0.65rem !important;
+  margin-bottom: 0.75rem !important;
+  border-radius: 1rem !important;
+}
+
+.sports-top-bar .sports-user-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem !important;
+}
+
+.sports-top-bar .vip-custom-select-trigger,
+.sports-top-bar .sports-user-badge,
+.sports-top-bar .sports-btn-vip-menu,
+.sports-top-bar .sports-btn-download {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 0.68rem !important;
+  border-radius: 9999px !important;
+  font-size: 0.76rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.35rem !important;
+  box-sizing: border-box !important;
+}
+
+.sports-top-bar .sports-btn-icon {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  border-radius: 50% !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 0.95rem !important;
+  line-height: 1 !important;
+  overflow: visible !important;
+  white-space: nowrap !important;
+}
+
+.sports-top-bar .sports-counters-pill {
+  padding: 0.32rem 0.75rem !important;
+  border-radius: 9999px !important;
+  justify-content: center !important;
+}
+
+/* Symmetrical 3-column EnRachas Pulse Metrics (no orphan box on mobile) */
+.pulse-card-metrics {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 0.55rem !important;
+  width: 100% !important;
+}
+
+.pulse-metric-item {
+  min-width: 0 !important;
+  padding: 0.65rem 0.4rem !important;
+  text-align: center !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.pulse-metric-label {
+  font-size: 0.62rem !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+}
+
+.pulse-metric-val {
+  font-size: 1.25rem !important;
+  margin-top: 0.2rem !important;
+}
+
+@media (max-width: 640px) {
+  .sports-top-bar {
+    padding: 0.65rem 0.7rem !important;
+    gap: 0.55rem !important;
+  }
+
+  .sports-top-bar .sports-brand-box {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .sports-top-bar .brand-title-text {
+    font-size: 0.72rem !important;
+  }
+
+  .sports-top-bar .sports-header-controls {
+    width: 100%;
+    gap: 0.5rem !important;
+  }
+
+  .sports-top-bar .sports-counters-pill {
+    width: 100%;
+  }
+
+  .sports-top-bar .sports-user-controls {
+    width: 100%;
+    justify-content: space-between !important;
+  }
+
+  .sports-top-bar .sports-user-badge {
+    flex: 1 1 auto;
+    justify-content: center;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .sports-top-bar #header-user-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sports-tools-hub {
+    margin-bottom: 0.75rem !important;
+  }
 }
 
 

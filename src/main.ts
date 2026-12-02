@@ -3209,7 +3209,10 @@ function updateStaticLanguageTexts() {
 
   // Header Buttons
   const logoutBtn = document.getElementById('logout-header-btn');
-  if (logoutBtn) logoutBtn.innerText = lang.header.logout;
+  if (logoutBtn) {
+    logoutBtn.textContent = '🚪';
+    logoutBtn.title = lang.header.logout || 'Cerrar sesión';
+  }
 
   const lblDownloadHeader = document.getElementById('lbl-download-app-header');
   if (lblDownloadHeader && lang.header?.downloadApp) {
