@@ -1048,10 +1048,46 @@
       }
     }
 
+    let hasActiveSession = false;
+
     function openModal(mode = 'register') {
+      if (hasActiveSession) {
+        window.location.href = '/index.html';
+        return;
+      }
       setAuthMode(mode);
       authModal?.showModal();
     }
+
+    // Detectar si el usuario ya tiene sesión activa en el servidor para no pedirle login de nuevo
+    (async function checkExistingSession() {
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data?.authenticated && data.user) {
+          hasActiveSession = true;
+          try { localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(data.user)); } catch {}
+
+          const navBtn = document.getElementById('nav-login-btn');
+          if (navBtn) {
+            navBtn.textContent = '🚀 Volver a la Terminal';
+            navBtn.style.background = 'linear-gradient(135deg, #059669 0%, #10b981 100%)';
+            navBtn.style.borderColor = '#34d399';
+            navBtn.style.color = '#ffffff';
+          }
+          const heroBtn = document.getElementById('hero-cta-btn');
+          if (heroBtn) heroBtn.textContent = '🚀 Volver a la Terminal';
+          const bottomBtn = document.getElementById('cta-bottom-btn');
+          if (bottomBtn) bottomBtn.textContent = '🚀 Volver a la Terminal';
+          const hookBtn = document.getElementById('landing-hook-register-btn');
+          if (hookBtn) hookBtn.textContent = '🚀 Volver a la Terminal';
+
+          // Si el modal se había abierto por ?auth=, cerrarlo
+          if (authModal?.open) authModal.close();
+        }
+      } catch {}
+    })();
 
     document.getElementById('nav-login-btn')?.addEventListener('click', () => openModal('login'));
     document.getElementById('hero-cta-btn')?.addEventListener('click', () => openModal('register'));
