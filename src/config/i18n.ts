@@ -589,9 +589,9 @@ export const I18N: Record<Language, Translations> = {
       "downloadAppHub": "📲 Descargar App"
     },
     "downloadModal": {
-      "title": "📲 Descargar e Instalar EnRachas",
+      "title": "Descargar e Instalar EnRachas",
       "subtitle": "Instala la aplicación en tu teléfono o computadora para acceso instantáneo, alertas en tiempo real y modo pantalla completa sin navegador.",
-      "installNowBtn": "📥 Instalar App Ahora (1 Clic)",
+      "installNowBtn": "Instalar App Ahora (1 Clic)",
       "installingBtn": "⏳ Abriendo instalador...",
       "installedBadge": "✓ ¡App Ya Instalada en este Dispositivo!",
       "tabAndroid": "🤖 Android (Chrome / Brave)",
@@ -1204,9 +1204,9 @@ export const I18N: Record<Language, Translations> = {
       "downloadAppHub": "📲 Download App"
     },
     "downloadModal": {
-      "title": "📲 Download & Install EnRachas",
+      "title": "Download & Install EnRachas",
       "subtitle": "Install the app on your phone or desktop for instant access, real-time alerts, and distraction-free full screen mode.",
-      "installNowBtn": "📥 Install App Now (1-Click)",
+      "installNowBtn": "Install App Now (1-Click)",
       "installingBtn": "⏳ Launching installer...",
       "installedBadge": "✓ App Already Installed on this Device!",
       "tabAndroid": "🤖 Android (Chrome / Brave)",
@@ -1817,9 +1817,9 @@ export const I18N: Record<Language, Translations> = {
       "downloadAppHub": "📲 Baixar App"
     },
     "downloadModal": {
-      "title": "📲 Baixar e Instalar EnRachas",
+      "title": "Baixar e Instalar EnRachas",
       "subtitle": "Instale o aplicativo no seu celular ou computador para acesso instantâneo, alertas em tempo real e modo tela cheia.",
-      "installNowBtn": "📥 Instalar App Agora (1 Clique)",
+      "installNowBtn": "Instalar App Agora (1 Clique)",
       "installingBtn": "⏳ Abrindo instalador...",
       "installedBadge": "✓ App Já Instalado neste Dispositivo!",
       "tabAndroid": "🤖 Android (Chrome / Brave)",
@@ -2432,9 +2432,9 @@ export const I18N: Record<Language, Translations> = {
       "downloadAppHub": "📲 Emboguejy App"
     },
     "downloadModal": {
-      "title": "📲 Emboguejy ha Emohenda EnRachas App",
+      "title": "Emboguejy ha Emohenda EnRachas App",
       "subtitle": "Emohenda ko tembipuru nde pumbyrýpe térã kombutadórape eike pya'e hag̃ua, eguereko marandukuéra en vivo ha ehecha pantalla tuichápe.",
-      "installNowBtn": "📥 Emohenda Ko'ág̃a (1 Clic)",
+      "installNowBtn": "Emohenda Ko'ág̃a (1 Clic)",
       "installingBtn": "⏳ Oipe'a hína...",
       "installedBadge": "✓ ¡App Oñemohendáma ko Tembipurúpe!",
       "tabAndroid": "🤖 Android (Chrome / Brave)",
