@@ -5868,8 +5868,11 @@ input[type="date"][data-vip-date-upgraded="true"] {
   border-color: #0f172a !important;
 }
 
+[data-theme="light"] .ht-score-badge,
 [data-theme="light"] .opp-history-ht {
-  color: #64748b !important;
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border-color: #f59e0b !important;
 }
 
 [data-theme="light"] .history-modal-round-card {
