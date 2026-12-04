@@ -2111,22 +2111,23 @@ button[id^="close-"]:hover,
 }
 
 .brand-logo-pill {
-  background: #ffffff;
-  padding: 0.2rem 0.55rem;
+  background: #030a14;
+  padding: 0.22rem 0.65rem;
   border-radius: 9999px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
-  border: 1px solid rgba(56, 189, 248, 0.25);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 0 12px rgba(16, 185, 129, 0.22);
+  border: 1px solid rgba(52, 211, 153, 0.35);
   flex-shrink: 0;
+  overflow: hidden;
 }
 
 .brand-logo-img {
-  height: 32px;
-  max-width: 140px;
+  height: 30px;
+  max-width: 142px;
   object-fit: contain;
-  filter: contrast(1.08) saturate(1.15);
+  display: block;
 }
 
 .brand-title-badge {
@@ -5872,6 +5873,12 @@ input[type="date"][data-vip-date-upgraded="true"] {
 [data-theme="light"] .team-info span,
 [data-theme="light"] .match-teams {
   text-shadow: none !important;
+}
+
+[data-theme="light"] .brand-logo-pill {
+  background: #030a14 !important;
+  border-color: rgba(16, 185, 129, 0.45) !important;
+  box-shadow: 0 3px 10px rgba(3, 10, 20, 0.22) !important;
 }
 
 [data-theme="light"] .today-badge-chip {
