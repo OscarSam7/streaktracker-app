@@ -2809,19 +2809,43 @@
             </button>
           </div>
 
-          <div class="opps-carousel-controls" id="opps-carousel-controls">
-            <span class="opp-carousel-speed-badge">
-              <span class="opp-pulse-live-dot"></span>
-              Auto-Scroll Activo
-            </span>
-            <button type="button" id="btn-opp-carousel-pause" class="opp-ctrl-btn" title="Pausar / Reanudar Movimiento">
-              <span id="opp-pause-icon">⏸️</span>
-            </button>
-            <button type="button" id="btn-opp-carousel-up" class="opp-ctrl-btn" title="Anterior">
-              ▲
-            </button>
-            <button type="button" id="btn-opp-carousel-down" class="opp-ctrl-btn" title="Siguiente">
-              ▼
+          <div class="opps-toolbar-right">
+            <div class="opps-carousel-controls" id="opps-carousel-controls">
+              <span class="opp-carousel-speed-badge">
+                <span class="opp-pulse-live-dot"></span>
+                Auto-Scroll Activo
+              </span>
+              <button type="button" id="btn-opp-carousel-pause" class="opp-ctrl-btn" title="Pausar / Reanudar Movimiento">
+                <span id="opp-pause-icon">⏸️</span>
+              </button>
+              <button type="button" id="btn-opp-carousel-up" class="opp-ctrl-btn" title="Anterior">
+                ▲
+              </button>
+              <button type="button" id="btn-opp-carousel-down" class="opp-ctrl-btn" title="Siguiente">
+                ▼
+              </button>
+            </div>
+            <button type="button" id="btn-opp-fullscreen" class="opp-ctrl-btn opp-fullscreen-btn" title="Pantalla Completa" aria-label="Pantalla Completa" aria-pressed="false">
+              <svg class="opp-fs-icon-expand" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+                <polyline points="21 15 21 21 15 21"></polyline>
+                <polyline points="3 9 3 3 9 3"></polyline>
+                <line x1="21" y1="21" x2="14" y2="14"></line>
+                <line x1="3" y1="3" x2="10" y2="10"></line>
+              </svg>
+              <svg class="opp-fs-icon-exit" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: none;">
+                <polyline points="4 14 10 14 10 20"></polyline>
+                <polyline points="20 10 14 10 14 4"></polyline>
+                <line x1="14" y1="10" x2="21" y2="3"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+                <polyline points="14 20 14 14 20 14"></polyline>
+                <polyline points="10 4 10 10 4 10"></polyline>
+                <line x1="14" y1="14" x2="21" y2="21"></line>
+                <line x1="3" y1="3" x2="10" y2="10"></line>
+              </svg>
             </button>
           </div>
         </div>

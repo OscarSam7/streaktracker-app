@@ -3362,10 +3362,104 @@ button[id^="close-"]:hover,
   box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
 }
 
+.opps-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-left: auto;
+}
+
 .opps-carousel-controls {
   display: flex;
   align-items: center;
   gap: 0.45rem;
+}
+
+.opp-fullscreen-btn.is-active {
+  background: rgba(56, 189, 248, 0.25);
+  border-color: #38bdf8;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+}
+
+/* Modo Pantalla Completa para Centro de Oportunidades (Banner / Carrusel / Grilla) */
+body.opp-fullscreen-open {
+  overflow: hidden !important;
+}
+
+#opportunities-center-section.is-opp-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  border: none !important;
+  z-index: 2500 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  padding: 0.9rem 1.25rem 1rem !important;
+  background: radial-gradient(circle at top center, #0d1629 0%, #050812 100%) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="navy"] #opportunities-center-section.is-opp-fullscreen {
+  background: radial-gradient(circle at top center, #132240 0%, #071022 100%) !important;
+}
+
+[data-theme="red-black"] #opportunities-center-section.is-opp-fullscreen {
+  background: radial-gradient(circle at top center, #220b10 0%, #090507 100%) !important;
+}
+
+[data-theme="light"] #opportunities-center-section.is-opp-fullscreen {
+  background: #f1f5f9 !important;
+}
+
+[data-theme="light"] .opp-fullscreen-btn.is-active {
+  background: #0284c7 !important;
+  border-color: #0284c7 !important;
+  color: #ffffff !important;
+}
+
+#opportunities-center-section.is-opp-fullscreen .opps-section-header-box,
+#opportunities-center-section.is-opp-fullscreen .opps-carousel-toolbar {
+  flex-shrink: 0;
+}
+
+#opportunities-center-section.is-opp-fullscreen .opps-section-subtitle {
+  display: none;
+}
+
+#opportunities-center-section.is-opp-fullscreen .opps-carousel-viewport {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+}
+
+#opportunities-center-section.is-opp-fullscreen .opps-carousel-viewport.is-carousel-mode {
+  mask-image: none;
+  -webkit-mask-image: none;
+  padding: 0.4rem 0.25rem 1rem;
+}
+
+#opportunities-center-section.is-opp-fullscreen .opps-carousel-viewport.is-banner-mode {
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem 0 1rem;
+}
+
+#opportunities-center-section.is-opp-fullscreen .opps-carousel-viewport.is-banner-mode .opps-grid-track {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+@media (max-width: 600px) {
+  #opportunities-center-section.is-opp-fullscreen {
+    padding: 0.65rem 0.65rem 0.75rem !important;
+  }
 }
 
 .opp-carousel-speed-badge {

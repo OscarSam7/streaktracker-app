@@ -8864,11 +8864,13 @@ let lastRenderedOppFilter: string = 'all';
 const OPP_BANNER_INTERVAL_MS = 5000;
 
 function setupOpportunitiesVerticalCarousel() {
+  const section = document.getElementById('opportunities-center-section') as HTMLElement;
   const viewport = document.getElementById('opportunities-carousel-viewport') as HTMLElement;
   const track = document.getElementById('opportunities-grid') as HTMLElement;
   const btnPause = document.getElementById('btn-opp-carousel-pause') as HTMLButtonElement;
   const btnUp = document.getElementById('btn-opp-carousel-up') as HTMLButtonElement;
   const btnDown = document.getElementById('btn-opp-carousel-down') as HTMLButtonElement;
+  const btnFullscreen = document.getElementById('btn-opp-fullscreen') as HTMLButtonElement;
   const btnViewBanner = document.getElementById('btn-opp-view-banner') as HTMLButtonElement;
   const btnViewCarousel = document.getElementById('btn-opp-view-carousel') as HTMLButtonElement;
   const btnViewGrid = document.getElementById('btn-opp-view-grid') as HTMLButtonElement;
@@ -8983,6 +8985,40 @@ function setupOpportunitiesVerticalCarousel() {
   btnViewBanner?.addEventListener('click', () => setViewMode('banner'));
   btnViewCarousel?.addEventListener('click', () => setViewMode('carousel'));
   btnViewGrid?.addEventListener('click', () => setViewMode('grid'));
+
+  // Pantalla Completa del Centro de Oportunidades (Banner / Carrusel / Grilla)
+  if (btnFullscreen && section) {
+    const iconExpand = btnFullscreen.querySelector('.opp-fs-icon-expand') as HTMLElement | null;
+    const iconExit = btnFullscreen.querySelector('.opp-fs-icon-exit') as HTMLElement | null;
+
+    const setOppFullscreen = (enabled: boolean) => {
+      section.classList.toggle('is-opp-fullscreen', enabled);
+      document.body.classList.toggle('opp-fullscreen-open', enabled);
+      btnFullscreen.classList.toggle('is-active', enabled);
+      btnFullscreen.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+      btnFullscreen.title = enabled ? 'Salir de Pantalla Completa' : 'Pantalla Completa';
+      btnFullscreen.setAttribute('aria-label', enabled ? 'Salir de Pantalla Completa' : 'Pantalla Completa');
+      if (iconExpand) iconExpand.style.display = enabled ? 'none' : 'block';
+      if (iconExit) iconExit.style.display = enabled ? 'block' : 'none';
+    };
+
+    btnFullscreen.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const isCurrentlyFs = section.classList.contains('is-opp-fullscreen');
+      setOppFullscreen(!isCurrentlyFs);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && section.classList.contains('is-opp-fullscreen')) {
+        // No cerrar si hay un <dialog> abierto encima (el Escape cierra el modal primero)
+        const openDialog = document.querySelector('dialog[open]');
+        if (!openDialog) {
+          setOppFullscreen(false);
+        }
+      }
+    });
+  }
 
   btnPause?.addEventListener('click', () => {
     oppCarouselPaused = !oppCarouselPaused;
