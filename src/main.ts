@@ -918,10 +918,10 @@ function renderDashboard(liveMatches: any[] = state.liveMatches) {
     }
 
     card.innerHTML = `
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem; gap: 0.35rem;">
-                <h3 class="dashboard-clickable-league" data-league-id="${lid}" title="👉 Clic para ver las oportunidades de ${leagueInfo.name} en el Centro de Oportunidades" style="font-weight: 700; font-size: 0.82rem; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; display: flex; align-items: center; gap: 0.35rem; margin: 0; min-width: 0; flex: 1; cursor: pointer;">
+            <div class="league-card-header-row" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 0.3rem; gap: 0.25rem 0.35rem;">
+                <h3 class="dashboard-clickable-league" data-league-id="${lid}" title="👉 Clic para ver las oportunidades de ${leagueInfo.name} en el Centro de Oportunidades" style="font-weight: 700; font-size: 0.82rem; display: flex; align-items: center; gap: 0.3rem; margin: 0; min-width: 130px; flex: 1 1 auto; cursor: pointer;">
                     <span class="league-index-badge">#${getLeagueGlobalOrdinal(lid)}</span>
-                    <span style="font-size: 1.05rem; flex-shrink: 0;" title="${leagueInfo.country}">${leagueInfo.flag || '⚽'}</span>
+                    <span style="font-size: 1.02rem; flex-shrink: 0;" title="${leagueInfo.country}">${leagueInfo.flag || '⚽'}</span>
                     ${liveMatch ? '<span class="live-indicator" style="flex-shrink: 0;"></span>' : ''}
                     <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;" title="${leagueInfo.country} - ${leagueInfo.name}">${leagueInfo.name}</span>
                 </h3>

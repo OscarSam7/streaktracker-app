@@ -385,7 +385,7 @@ h1 img {
   margin-bottom: 0.5rem;
   font-weight: 600;
   font-size: 0.85rem;
-  gap: 0.4rem;
+  gap: 0.28rem;
 }
 
 .team-info {
@@ -399,9 +399,9 @@ h1 img {
 }
 
 .team-info span {
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   line-height: 1.2;
-  word-break: normal;
+  word-break: break-word;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
@@ -411,18 +411,18 @@ h1 img {
 }
 
 .score {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 800;
-  padding: 0.2rem 0.5rem;
+  padding: 0.18rem 0.45rem;
   color: var(--text-accent);
   white-space: nowrap !important;
   flex-shrink: 0 !important;
-  min-width: 52px;
+  min-width: 48px;
   text-align: center;
   background: rgba(0, 0, 0, 0.45);
   border-radius: 0.35rem;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
 }
 
 /* Streak badges */
@@ -5860,6 +5860,23 @@ input[type="date"][data-vip-date-upgraded="true"] {
 [data-theme="light"] .streak-item [style*="border-bottom:1px solid rgba(255,255,255"],
 [data-theme="light"] .streak-item [style*="border-top:1px dashed rgba(255,255,255"] {
   border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+[data-theme="light"] .score {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border-color: #0f172a !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18) !important;
+}
+
+[data-theme="light"] .team-info span,
+[data-theme="light"] .match-teams {
+  text-shadow: none !important;
+}
+
+[data-theme="light"] .today-badge-chip {
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.28) !important;
 }
 
 /* Preservar texto blanco en botones/badges con fondo de color sólido o degradado fuerte */
